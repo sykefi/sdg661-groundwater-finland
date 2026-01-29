@@ -1,0 +1,4701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GRACE vs WSFS Model Validation Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 20px 40px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: #2a5298;
+        }
+
+        .title-section h1 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .title-section p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 30px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Main Container with Tab Layout */
+        .main-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 30px 40px;
+        }
+
+        /* Research Workflow Tabs */
+        .research-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 30px;
+            background: rgba(255,255,255,0.1);
+            padding: 8px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+        }
+
+        .research-tab {
+            padding: 15px 25px;
+            border: none;
+            background: transparent;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            opacity: 0.7;
+        }
+
+        .research-tab.active {
+            background: white;
+            color: #2a5298;
+            opacity: 1;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .research-tab:hover:not(.active) {
+            opacity: 1;
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* Tab Content Areas */
+        .tab-content {
+            display: none;
+            grid-template-columns: 1fr 350px;
+            gap: 30px;
+            min-height: 70vh;
+        }
+
+        .tab-content.active {
+            display: grid;
+        }
+
+        /* Charts Panel */
+        .charts-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+            border: 1px solid rgba(255,255,255,0.18);
+            flex: 1;
+            min-height: 400px;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .chart-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .chart-canvas {
+            height: 350px !important;
+        }
+
+        /* Insights Panel */
+        .insights-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .insight-card {
+            background: white;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+            border: 1px solid rgba(255,255,255,0.18);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .card-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            color: white;
+        }
+
+        .icon-correlation { background: linear-gradient(135deg, #3b82f6, #1e40af); }
+        .icon-seasonal { background: linear-gradient(135deg, #10b981, #047857); }
+        .icon-trends { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .icon-quality { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        /* Metrics Display */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .metric-item {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .metric-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1e293b;
+            display: block;
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 4px;
+        }
+
+        /* Seasonal Performance */
+        .seasonal-grid {
+            display: grid;
+            gap: 12px;
+        }
+
+        .seasonal-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .seasonal-name {
+            font-weight: 500;
+            color: #374151;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .seasonal-correlation {
+            font-weight: 600;
+            color: #1e293b;
+            padding: 4px 8px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #d1d5db;
+        }
+
+        /* Trend Analysis */
+        .trend-comparison {
+            display: grid;
+            gap: 15px;
+        }
+
+        .trend-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .trend-label {
+            font-weight: 500;
+            color: #374151;
+        }
+
+        .trend-value {
+            font-weight: 600;
+            color: #1e293b;
+            padding: 4px 8px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #d1d5db;
+        }
+
+        .trend-significant {
+            color: #059669;
+        }
+
+        .trend-not-significant {
+            color: #6b7280;
+        }
+
+        /* Quality Metrics */
+        .quality-metrics {
+            display: grid;
+            gap: 12px;
+        }
+
+        .quality-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .quality-item:last-child {
+            border-bottom: none;
+        }
+
+        .quality-label {
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .quality-value {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        /* Research Workflow Highlights */
+        .workflow-highlight {
+            background: linear-gradient(135deg, #eff6ff, #dbeafe);
+            border: 1px solid #bfdbfe;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .workflow-highlight h4 {
+            color: #1e40af;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .workflow-highlight p {
+            color: #1e40af;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1400px) {
+            .tab-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .insights-panel {
+                grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+                grid-template-rows: auto;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 15px 20px;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .stats-bar {
+                gap: 20px;
+            }
+            
+            .research-tabs {
+                flex-wrap: wrap;
+            }
+            
+            .main-container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo-section">
+                <div class="logo">🛰️</div>
+                <div class="title-section">
+                    <h1>GRACE vs WSFS Model Validation</h1>
+                    <p>Satellite-based validation of the WSFS hydrological model total water storage</p>
+                </div>
+            </div>
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <span class="stat-value" id="correlation-stat">0.000</span>
+                    <span class="stat-label">CORRELATION</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="data-points">0</span>
+                    <span class="stat-label">DATA POINTS</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value">Live</span>
+                    <span class="stat-label">STATUS</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Research Workflow Tabs -->
+        <div class="research-tabs">
+            <button class="research-tab active" data-tab="monthly">
+                📊 Monthly Data
+            </button>
+            <button class="research-tab" data-tab="seasonal">
+                🗓️ Seasonal Performance  
+            </button>
+            <button class="research-tab" data-tab="annual">
+                📈 Annual Trends
+            </button>
+        </div>
+
+        <!-- Monthly Data Tab -->
+        <div id="monthly-tab" class="tab-content active">
+            <div class="charts-panel">
+                <div class="workflow-highlight">
+                    <h4>Research Focus: Overall Correlation Analysis</h4>
+                    <p>Start here to assess the fundamental relationship between GRACE satellite observations and the Semi-Distributed Conceptual Hydrological Model: WSFS. This view shows monthly-scale validation metrics and time series patterns.</p>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Monthly Time Series Comparison</h3>
+                        <button id="resetTimeSeriesZoom" style="padding: 6px 12px; font-size: 12px; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 4px; cursor: pointer;">Reset Zoom</button>
+                    </div>
+                    <canvas id="monthlyChart" class="chart-canvas"></canvas>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Correlation Scatter Plot</h3>
+                        <div style="font-size: 12px; color: #6c757d;">Colors represent years: Purple (2002) → Yellow (2024)</div>
+                        <button id="resetScatterZoom" style="padding: 6px 12px; font-size: 12px; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 4px; cursor: pointer;">Reset Zoom</button>
+                    </div>
+                    <canvas id="monthlyScatterChart" class="chart-canvas"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Residual Analysis (GRACE - Model)</h3>
+                        <button id="resetResidualZoom" style="padding: 6px 12px; font-size: 12px; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 4px; cursor: pointer;">Reset Zoom</button>
+                    </div>
+                    <canvas id="residualChart" class="chart-canvas"></canvas>
+                </div>
+            </div>
+
+            <div class="insights-panel">
+                <div class="insight-card">
+                    <div class="card-header">
+                        <div class="card-icon icon-correlation">📊</div>
+                        <h3 class="card-title">Validation Metrics</h3>
+                    </div>
+                    <div class="metrics-grid">
+                        <div class="metric-item">
+                            <span class="metric-value" id="correlation-value">0.000</span>
+                            <span class="metric-label">Correlation (r)</span>
+                        </div>
+                        <div class="metric-item">
+                            <span class="metric-value" id="r-squared-value">0.000</span>
+                            <span class="metric-label">R²</span>
+                        </div>
+                        <div class="metric-item">
+                            <span class="metric-value" id="rmse-value">0.00</span>
+                            <span class="metric-label">RMSE (cm)</span>
+                        </div>
+                        <div class="metric-item">
+                            <span class="metric-value" id="bias-value">0.00</span>
+                            <span class="metric-label">Bias (cm)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="insight-card">
+                    <div class="card-header">
+                        <div class="card-icon icon-quality">🔍</div>
+                        <h3 class="card-title">Data Quality & Coverage</h3>
+                    </div>
+                    <div class="quality-metrics">
+                        <div class="quality-item">
+                            <span class="quality-label">Analysis Method</span>
+                            <span class="quality-value">Mann-Kendall</span>
+                        </div>
+                        <div class="quality-item">
+                            <span class="quality-label">Baseline Period</span>
+                            <span class="quality-value">2004-2009</span>
+                        </div>
+                        <div class="quality-item">
+                            <span class="quality-label">Data Source</span>
+                            <span class="quality-value">GRACE Mascon RL06</span>
+                        </div>
+                        <div class="quality-item">
+                            <span class="quality-label">Total Data Points</span>
+                            <span class="quality-value" id="monthly-data-points">0</span>
+                        </div>
+                        <div style="margin-top: 15px; padding: 12px; background: #f8fafc; border-radius: 6px; border-left: 3px solid #3b82f6;">
+                            <h5 style="margin: 0 0 8px 0; font-size: 13px; font-weight: 600; color: #1e40af;">Methodology Note</h5>
+                            <p style="margin: 0; font-size: 12px; color: #4b5563; line-height: 1.4;">
+                                <strong>Baseline Period:</strong> 2004-2009 monthly climatology<br>
+                                <strong>Calculation:</strong> Monthly values minus corresponding month's 6-year average<br>
+                                <strong>Spatial Coverage:</strong> Finland-wide averages from gridded datasets<br>
+                                <strong>GRACE Data:</strong> NASA/GRACE/MASS_GRIDS_V04/MASCON (RL06.3Mv04)<br>
+                                <strong>GRACE Processing:</strong> JPL Mascon approach with geophysical constraints<br>
+                                <strong>Model Data:</strong> WSFS (Watershed Simulation and Forecasting System)<br>
+                                <strong>Model Source:</strong> Finnish Environment Institute (Syke) operational system<br>
+                                <strong>Data Access:</strong> GRACE data downloadable via Google Earth Engine<br>
+                                <strong>Reference:</strong> See project documentation for extraction code<br>
+                                <strong>Units:</strong> Equivalent water thickness (cm) for direct comparison
+                            </p>
+                            <details style="margin-top: 8px;">
+                                <summary style="font-size: 11px; color: #6b7280; cursor: pointer;">Dataset Details</summary>
+                                <p style="margin: 4px 0 0 0; font-size: 11px; color: #6b7280; line-height: 1.3;">
+                                    GRACE Mascon RL06.3Mv04 provides gridded monthly global water storage anomalies processed by JPL using 4,551 independent mass concentration functions on a 3-degree equal-area grid. Data includes intrinsic error removal - no additional filtering required.
+                                </p>
+                            </details>
+                            <details style="margin-top: 8px;">
+                                <summary style="font-size: 11px; color: #6b7280; cursor: pointer;">Model Details</summary>
+                                <p style="margin: 4px 0 0 0; font-size: 11px; color: #6b7280; line-height: 1.3;">
+                                    WSFS (Watershed Simulation and Forecasting System) covers the whole of Finland and is used operationally by the Finnish Environment Institute (Syke) for forecasting water levels and discharges, flood warnings, and calculating nutrient loads to the Baltic Sea.
+                                </p>
+                            </details>
+                        </div>                     
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seasonal Performance Tab -->
+        <div id="seasonal-tab" class="tab-content">
+            <div class="charts-panel">
+                <div class="workflow-highlight">
+                    <h4>Research Focus: Seasonal Pattern Deep-Dive</h4>
+                    <p>Examine how your model performs across different seasons. Critical for understanding hydrological cycle representation and identifying seasonal biases in your model.</p>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Seasonal Performance Comparison</h3>
+                    </div>
+                    <canvas id="seasonalChart" class="chart-canvas"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Monthly Climatology Analysis</h3>
+                    </div>
+                    <canvas id="climatologyChart" class="chart-canvas"></canvas>
+                </div>
+            </div>
+
+            <div class="insights-panel">
+                <div class="insight-card">
+                    <div class="card-header">
+                        <div class="card-icon icon-seasonal">🗓️</div>
+                        <h3 class="card-title">Seasonal Correlations</h3>
+                    </div>
+                    <div class="seasonal-grid" id="seasonal-performance">
+                        <!-- Seasonal data will be populated by JavaScript -->
+                    </div>
+                </div>
+
+                <div class="insight-card">
+                    <div class="card-header">
+                        <div class="card-icon icon-correlation">📊</div>
+                        <h3 class="card-title">Seasonal Statistics</h3>
+                    </div>
+                    <div id="seasonal-stats">
+                        <!-- Seasonal statistics will be populated -->
+                    </div>
+                </div>
+                <div class="insight-card">
+                    <div class="card-header">
+                        <div class="card-icon icon-climatology">📈</div>
+                        <h3 class="card-title">Climatology Insights</h3>
+                    </div>
+                    <div class="climatology-insights">
+                        <p class="quality-label">Monthly climatology reveals distinct seasonal patterns with GRACE showing strong winter-spring peaks (~5 cm) and pronounced summer-fall lows (~-3 cm).<br>
+                        The model captures the general seasonal cycle but significantly underestimates the amplitude - overestimating summer water storage and underestimating winter accumulation, 
+                        with winter showing the highest RMSE (6.52 cm).</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Annual Trends Tab -->
+        <div id="annual-tab" class="tab-content">
+            <div class="charts-panel">
+                <div class="workflow-highlight">
+                    <h4>Research Focus: Long-term Trend Assessment</h4>
+                    <p>Evaluate long-term trends and inter-annual variability. Essential for understanding climate change signals and validating the WSFS hydrological model's ability to capture long-term water storage changes.</p>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Annual Trend Analysis</h3>
+                    </div>
+                    <canvas id="trendsChart" class="chart-canvas"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Rolling Correlation Analysis</h3>
+                    </div>
+                    <canvas id="rollingChart" class="chart-canvas"></canvas>
+                </div>
+            </div>
+
+            <div class="insights-panel">
+                <div class="insight-card">
+                    <div class="card-header">
+                        <div class="card-icon icon-trends">📈</div>
+                        <h3 class="card-title">Trend Comparison</h3>
+                    </div>
+                    <div class="trend-comparison" id="trend-comparison">
+                        <!-- Trend data will be populated by JavaScript -->
+                    </div>
+                </div>
+
+                <div class="insight-card">
+                    <div class="card-header">
+                        <div class="card-icon icon-quality">🔍</div>
+                        <h3 class="card-title">Trend Statistics</h3>
+                    </div>
+                    <div id="trend-stats">
+                        <!-- Trend statistics will be populated -->
+                    </div>
+                </div>
+
+                <div class="insight-card">
+                    <div class="card-header">
+                        <div class="card-icon icon-correlation">📊</div>
+                        <h3 class="card-title">Correlation Insights</h3>
+                    </div>
+                    <div class="correlation-insights">
+                        <p class="quality-label">Rolling correlation shows significant temporal variability (-0.7 to +0.8). 
+                        However, despite good recent correlations, the model significantly underestimates GRACE's long-term trend magnitude (0.120 vs 0.371 cm/year).</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DASHBOARD_DATA = {
+  "time_series": [
+    {
+      "date": 1020124800000,
+      "grace": -0.0563722184509532,
+      "model": -1.1867968253968257,
+      "correlation": null
+    },
+    {
+      "date": 1022803200000,
+      "grace": -3.150352061050148,
+      "model": -2.519086021505376,
+      "correlation": null
+    },
+    {
+      "date": 1028073600000,
+      "grace": -6.5461441035794685,
+      "model": 0.41066666666666674,
+      "correlation": null
+    },
+    {
+      "date": 1030752000000,
+      "grace": -9.875118895750644,
+      "model": -3.1796075268817208,
+      "correlation": null
+    },
+    {
+      "date": 1033344000000,
+      "grace": -12.720526828870971,
+      "model": -4.991577777777778,
+      "correlation": null
+    },
+    {
+      "date": 1036022400000,
+      "grace": -12.049774290508717,
+      "model": -6.55259677419355,
+      "correlation": 0.7165259686519935
+    },
+    {
+      "date": 1038614400000,
+      "grace": -12.829900153828053,
+      "model": -7.669300000000001,
+      "correlation": 0.7663633845377518
+    },
+    {
+      "date": 1041292800000,
+      "grace": -7.889660071285223,
+      "model": -8.85605376344086,
+      "correlation": 0.6205108283279306
+    },
+    {
+      "date": 1043971200000,
+      "grace": -3.512320045541794,
+      "model": -8.60555376344086,
+      "correlation": 0.3887817701817834
+    },
+    {
+      "date": 1046390400000,
+      "grace": -4.4070669854034445,
+      "model": -7.545416871921182,
+      "correlation": 0.3053396573681073
+    },
+    {
+      "date": 1049068800000,
+      "grace": -5.121392875185768,
+      "model": -7.401064516129033,
+      "correlation": 0.2608837952705089
+    },
+    {
+      "date": 1051660800000,
+      "grace": -6.172524314586443,
+      "model": -7.0716277777777785,
+      "correlation": 0.24575494248245425
+    },
+    {
+      "date": 1056931200000,
+      "grace": -8.195338208765554,
+      "model": -2.649916666666666,
+      "correlation": 0.005909062164325694
+    },
+    {
+      "date": 1059609600000,
+      "grace": -12.021195060267308,
+      "model": -4.742494623655914,
+      "correlation": -0.17603013952335572
+    },
+    {
+      "date": 1062288000000,
+      "grace": -8.613866464448227,
+      "model": -5.257381720430108,
+      "correlation": -0.4167864797223289
+    },
+    {
+      "date": 1064880000000,
+      "grace": -8.111008624906706,
+      "model": -5.671711111111111,
+      "correlation": -0.4036720015341517
+    },
+    {
+      "date": 1067558400000,
+      "grace": -6.616941078356396,
+      "model": -3.167661290322582,
+      "correlation": -0.22863931333487408
+    },
+    {
+      "date": 1070150400000,
+      "grace": -2.8045359612865046,
+      "model": -3.869766666666668,
+      "correlation": -0.08730628880071128
+    },
+    {
+      "date": 1072828800000,
+      "grace": 1.0330306591722238,
+      "model": -4.155118279569892,
+      "correlation": -0.051070621503804293
+    },
+    {
+      "date": 1078012800000,
+      "grace": 0.2302996796293299,
+      "model": -2.277190270935961,
+      "correlation": 0.08723979786114931
+    },
+    {
+      "date": 1078012800000,
+      "grace": 0.6268562344145595,
+      "model": -2.277190270935961,
+      "correlation": 0.33085525688850825
+    },
+    {
+      "date": 1080691200000,
+      "grace": 2.429879804809683,
+      "model": -1.1555806451612902,
+      "correlation": 0.5328267135345505
+    },
+    {
+      "date": 1083283200000,
+      "grace": -3.386372522726908,
+      "model": -1.9083611111111107,
+      "correlation": 0.5855123430636385
+    },
+    {
+      "date": 1085961600000,
+      "grace": -3.449548995067639,
+      "model": -2.4188279569892464,
+      "correlation": 0.6401504649780583
+    },
+    {
+      "date": 1088553600000,
+      "grace": 0.1765812753481298,
+      "model": 0.011083333333334444,
+      "correlation": 0.7106397995908877
+    },
+    {
+      "date": 1091232000000,
+      "grace": -3.907887303273205,
+      "model": 2.767086021505376,
+      "correlation": 0.4113395339555253
+    },
+    {
+      "date": 1093910400000,
+      "grace": -1.6329815008819843,
+      "model": 3.626682795698924,
+      "correlation": 0.24492165362575039
+    },
+    {
+      "date": 1096502400000,
+      "grace": -0.3093711630997177,
+      "model": 4.106122222222223,
+      "correlation": 0.046353456324372266
+    },
+    {
+      "date": 1099180800000,
+      "grace": 0.3274491351010439,
+      "model": 3.9624354838709683,
+      "correlation": -0.04649430305189037
+    },
+    {
+      "date": 1101772800000,
+      "grace": 3.713163627794517,
+      "model": 1.8004333333333324,
+      "correlation": -0.046553504081018715
+    },
+    {
+      "date": 1104451200000,
+      "grace": 8.258315411386844,
+      "model": 0.9533010752688167,
+      "correlation": 0.06177526445585089
+    },
+    {
+      "date": 1107129600000,
+      "grace": 8.157864937980733,
+      "model": 2.9326720430107525,
+      "correlation": 0.18458551225924355
+    },
+    {
+      "date": 1109548800000,
+      "grace": 3.017904757175652,
+      "model": 3.7994402709359623,
+      "correlation": 0.22502509331367393
+    },
+    {
+      "date": 1112227200000,
+      "grace": 2.2657882461712417,
+      "model": 2.57025806451613,
+      "correlation": 0.28622883482705186
+    },
+    {
+      "date": 1114819200000,
+      "grace": 3.706433389932661,
+      "model": 1.3002722222222225,
+      "correlation": 0.10954410467979887
+    },
+    {
+      "date": 1117497600000,
+      "grace": -0.415354460249967,
+      "model": 3.128655913978495,
+      "correlation": -0.3337372567803174
+    },
+    {
+      "date": 1120089600000,
+      "grace": -5.800795500295753,
+      "model": 2.1547833333333335,
+      "correlation": -0.36199783503710753
+    },
+    {
+      "date": 1122768000000,
+      "grace": -2.381802631793017,
+      "model": -0.6312365591397855,
+      "correlation": -0.06743632960297086
+    },
+    {
+      "date": 1125446400000,
+      "grace": -1.1160646828778826,
+      "model": 1.8947473118279565,
+      "correlation": 0.014829846222618492
+    },
+    {
+      "date": 1128038400000,
+      "grace": -2.047895096646573,
+      "model": 0.6460555555555558,
+      "correlation": 0.1606211951130623
+    },
+    {
+      "date": 1130716800000,
+      "grace": -1.4033889050892638,
+      "model": -1.1853387096774197,
+      "correlation": 0.29531818337226506
+    },
+    {
+      "date": 1133308800000,
+      "grace": -0.1319036041604988,
+      "model": -1.113266666666667,
+      "correlation": 0.2980682627994106
+    },
+    {
+      "date": 1135987200000,
+      "grace": 0.4375971617256375,
+      "model": -0.6097634408602151,
+      "correlation": 0.3803000594956625
+    },
+    {
+      "date": 1138665600000,
+      "grace": 0.0067981324303779,
+      "model": -0.9156827956989257,
+      "correlation": 0.22468196689334283
+    },
+    {
+      "date": 1141084800000,
+      "grace": -1.5603802084799197,
+      "model": -2.3076668719211817,
+      "correlation": 0.07598664282688043
+    },
+    {
+      "date": 1143763200000,
+      "grace": 2.885264969311479,
+      "model": -2.8930322580645154,
+      "correlation": -0.28760432641380607
+    },
+    {
+      "date": 1146355200000,
+      "grace": -4.967154639682223,
+      "model": -0.8511277777777781,
+      "correlation": -0.39359604826830896
+    },
+    {
+      "date": 1149033600000,
+      "grace": -4.246584456600347,
+      "model": -3.0325376344086017,
+      "correlation": -0.3487917487596442
+    },
+    {
+      "date": 1151625600000,
+      "grace": -8.7210073026286,
+      "model": -1.983216666666666,
+      "correlation": 0.08907037016000649
+    },
+    {
+      "date": 1154304000000,
+      "grace": -12.10519821608429,
+      "model": -4.84636559139785,
+      "correlation": 0.48166062946190996
+    },
+    {
+      "date": 1156982400000,
+      "grace": -10.97867696352998,
+      "model": -8.345962365591397,
+      "correlation": 0.6591574855043326
+    },
+    {
+      "date": 1159574400000,
+      "grace": -9.366857641992045,
+      "model": -7.55641111111111,
+      "correlation": 0.7131505580391595
+    },
+    {
+      "date": 1162252800000,
+      "grace": -1.403528202594949,
+      "model": -4.855112903225807,
+      "correlation": 0.6460564128981602
+    },
+    {
+      "date": 1164844800000,
+      "grace": 3.384862237906415,
+      "model": -2.2462333333333335,
+      "correlation": 0.6154562204238361
+    },
+    {
+      "date": 1167523200000,
+      "grace": 6.358143827976955,
+      "model": -0.8876344086021515,
+      "correlation": 0.6348842237417989
+    },
+    {
+      "date": 1170201600000,
+      "grace": 4.330215703297978,
+      "model": -0.7094247311827964,
+      "correlation": 0.6651168326170217
+    },
+    {
+      "date": 1172620800000,
+      "grace": 3.3125887294831795,
+      "model": -1.0193811576354683,
+      "correlation": 0.6887951594320688
+    },
+    {
+      "date": 1175299200000,
+      "grace": 3.205789395036798,
+      "model": -0.9441290322580631,
+      "correlation": 0.7226292066046345
+    },
+    {
+      "date": 1177891200000,
+      "grace": 2.523762607566604,
+      "model": -2.0359944444444444,
+      "correlation": 0.788919004411375
+    },
+    {
+      "date": 1180569600000,
+      "grace": -3.8716292648822512,
+      "model": 0.8940752688172058,
+      "correlation": 0.6851900608540816
+    },
+    {
+      "date": 1183161600000,
+      "grace": -2.7635399561081275,
+      "model": -0.6392166666666661,
+      "correlation": 0.7224215790705218
+    },
+    {
+      "date": 1185840000000,
+      "grace": -1.777727400521975,
+      "model": 1.3379247311827953,
+      "correlation": 0.6523359472703422
+    },
+    {
+      "date": 1188518400000,
+      "grace": -0.5414738365414962,
+      "model": 1.8122956989247307,
+      "correlation": 0.3892475228782927
+    },
+    {
+      "date": 1191110400000,
+      "grace": -1.4708448028484795,
+      "model": 2.050122222222223,
+      "correlation": -0.31665782063838643
+    },
+    {
+      "date": 1193788800000,
+      "grace": -1.3757313649473395,
+      "model": 1.790564516129031,
+      "correlation": -0.6828350865574246
+    },
+    {
+      "date": 1196380800000,
+      "grace": 3.5506314167448467,
+      "model": 1.2649333333333317,
+      "correlation": -0.5701896201394129
+    },
+    {
+      "date": 1199059200000,
+      "grace": 4.748205352402472,
+      "model": 0.38133333333333397,
+      "correlation": -0.48304639442858227
+    },
+    {
+      "date": 1201737600000,
+      "grace": 6.755836791843175,
+      "model": 0.4512526881720422,
+      "correlation": -0.36879755208247433
+    },
+    {
+      "date": 1204243200000,
+      "grace": 7.997208801931027,
+      "model": 1.1264649014778332,
+      "correlation": -0.20334915321433653
+    },
+    {
+      "date": 1206921600000,
+      "grace": 5.616589513954653,
+      "model": 2.194290322580647,
+      "correlation": -0.039574671825574545
+    },
+    {
+      "date": 1209513600000,
+      "grace": 1.4193316345351614,
+      "model": 3.710405555555557,
+      "correlation": 0.00950621770899476
+    },
+    {
+      "date": 1212192000000,
+      "grace": -3.367203305562492,
+      "model": 2.55862365591398,
+      "correlation": -0.16046748521154222
+    },
+    {
+      "date": 1214784000000,
+      "grace": -1.3747369290159683,
+      "model": 1.4794166666666673,
+      "correlation": -0.44840372599238215
+    },
+    {
+      "date": 1217462400000,
+      "grace": -2.082560407322278,
+      "model": 2.820666666666667,
+      "correlation": -0.5548661958757097
+    },
+    {
+      "date": 1220140800000,
+      "grace": -2.7491592539053,
+      "model": 3.0454247311827953,
+      "correlation": -0.6131222607386378
+    },
+    {
+      "date": 1222732800000,
+      "grace": 0.8402934004904877,
+      "model": 2.165055555555555,
+      "correlation": -0.6218476856921495
+    },
+    {
+      "date": 1225411200000,
+      "grace": 1.6157752297916543,
+      "model": 2.02066129032258,
+      "correlation": -0.6510826662905435
+    },
+    {
+      "date": 1228003200000,
+      "grace": 7.089314000850418,
+      "model": 3.3971333333333327,
+      "correlation": -0.4136619602260761
+    },
+    {
+      "date": 1230681600000,
+      "grace": 4.436399259136249,
+      "model": 3.6000107526881724,
+      "correlation": -0.2737259518468766
+    },
+    {
+      "date": 1233360000000,
+      "grace": 2.5637366704048774,
+      "model": 2.0117688172043025,
+      "correlation": -0.09332882751054004
+    },
+    {
+      "date": 1235779200000,
+      "grace": 3.7835231930672673,
+      "model": 0.6783331280788172,
+      "correlation": 0.04621716326193945
+    },
+    {
+      "date": 1238457600000,
+      "grace": 3.959954156868991,
+      "model": 0.2281935483870967,
+      "correlation": -0.07915613834700592
+    },
+    {
+      "date": 1241049600000,
+      "grace": 0.535450638658776,
+      "model": -0.21519444444444602,
+      "correlation": -0.0336548045050288
+    },
+    {
+      "date": 1243728000000,
+      "grace": -3.894661848728776,
+      "model": -1.129989247311828,
+      "correlation": 0.31167898151088136
+    },
+    {
+      "date": 1246320000000,
+      "grace": -5.185823687629585,
+      "model": -1.0228499999999991,
+      "correlation": 0.47420029071745773
+    },
+    {
+      "date": 1248998400000,
+      "grace": -2.266930608976887,
+      "model": -1.4480752688172047,
+      "correlation": 0.6134530470096998
+    },
+    {
+      "date": 1251676800000,
+      "grace": 0.4299943676963554,
+      "model": -2.033188172043011,
+      "correlation": 0.740383577208825
+    },
+    {
+      "date": 1254268800000,
+      "grace": -0.3479552556754404,
+      "model": -1.4109444444444441,
+      "correlation": 0.7671544197165885
+    },
+    {
+      "date": 1256947200000,
+      "grace": -2.798902424788092,
+      "model": -1.7332096774193557,
+      "correlation": 0.8012139782143722
+    },
+    {
+      "date": 1259539200000,
+      "grace": -0.5292000065807568,
+      "model": -3.1030000000000006,
+      "correlation": 0.6712432164312665
+    },
+    {
+      "date": 1262217600000,
+      "grace": -0.7619290592794891,
+      "model": -3.4372473118279565,
+      "correlation": 0.5195668210553808
+    },
+    {
+      "date": 1264896000000,
+      "grace": -0.7621574769928002,
+      "model": -4.345876344086022,
+      "correlation": 0.3573191287986393
+    },
+    {
+      "date": 1267315200000,
+      "grace": 1.7020991811704196,
+      "model": -4.184131157635468,
+      "correlation": -0.0249951365199671
+    },
+    {
+      "date": 1269993600000,
+      "grace": 2.9391390382845253,
+      "model": -1.1203225806451602,
+      "correlation": -0.24815234698000455
+    },
+    {
+      "date": 1272585600000,
+      "grace": 2.5922313281030505,
+      "model": -0.9574277777777791,
+      "correlation": -0.2037713928978962
+    },
+    {
+      "date": 1275264000000,
+      "grace": -3.0831881816554785,
+      "model": 0.08207526881720462,
+      "correlation": -0.24734475564623554
+    },
+    {
+      "date": 1277856000000,
+      "grace": -2.84625578473963,
+      "model": 0.4258500000000005,
+      "correlation": -0.28614015235074813
+    },
+    {
+      "date": 1280534400000,
+      "grace": -4.5405263434640855,
+      "model": -1.0397849462365594,
+      "correlation": -0.3181451698527981
+    },
+    {
+      "date": 1283212800000,
+      "grace": -5.530183612910667,
+      "model": -1.923155913978495,
+      "correlation": -0.27076333784813955
+    },
+    {
+      "date": 1285804800000,
+      "grace": -5.419245164707892,
+      "model": -2.219811111111111,
+      "correlation": -0.23625698011604898
+    },
+    {
+      "date": 1288483200000,
+      "grace": -3.855047850173357,
+      "model": -2.30375806451613,
+      "correlation": -0.2123204003677385
+    },
+    {
+      "date": 1291075200000,
+      "grace": -2.2146396110265574,
+      "model": -1.4907666666666675,
+      "correlation": -0.1944577644073814
+    },
+    {
+      "date": 1298851200000,
+      "grace": 3.927136674549477,
+      "model": -2.941309729064038,
+      "correlation": -0.25848556992784016
+    },
+    {
+      "date": 1298851200000,
+      "grace": 0.1551189796347056,
+      "model": -2.941309729064038,
+      "correlation": -0.2936332636400184
+    },
+    {
+      "date": 1301529600000,
+      "grace": 5.259592380029461,
+      "model": -2.757225806451613,
+      "correlation": -0.3022076872272716
+    },
+    {
+      "date": 1304121600000,
+      "grace": 0.7309090669672758,
+      "model": -3.2534277777777785,
+      "correlation": -0.40074272475695016
+    },
+    {
+      "date": 1312070400000,
+      "grace": -4.643253513436302,
+      "model": -1.345655913978495,
+      "correlation": -0.5206506480404343
+    },
+    {
+      "date": 1312070400000,
+      "grace": -3.697607003662425,
+      "model": -1.345655913978495,
+      "correlation": -0.5546953327926625
+    },
+    {
+      "date": 1314748800000,
+      "grace": -0.0921664963513275,
+      "model": -1.5566397849462368,
+      "correlation": -0.6530522444605616
+    },
+    {
+      "date": 1317340800000,
+      "grace": 1.7308471312248956,
+      "model": -0.09567777777777753,
+      "correlation": -0.28499358738754005
+    },
+    {
+      "date": 1320019200000,
+      "grace": 1.826412532691072,
+      "model": 1.9948870967741925,
+      "correlation": -0.008067178160737565
+    },
+    {
+      "date": 1325289600000,
+      "grace": 8.820318446769262,
+      "model": -0.1980215053763441,
+      "correlation": 0.12619414851950875
+    },
+    {
+      "date": 1325289600000,
+      "grace": 8.915123137660014,
+      "model": -0.1980215053763441,
+      "correlation": 0.18274954809533323
+    },
+    {
+      "date": 1327968000000,
+      "grace": 4.893974510306461,
+      "model": 1.4018333333333342,
+      "correlation": 0.24513153092320555
+    },
+    {
+      "date": 1330473600000,
+      "grace": 8.639828911342693,
+      "model": 0.3281545566502473,
+      "correlation": 0.35953562506171893
+    },
+    {
+      "date": 1333152000000,
+      "grace": 7.352538590242056,
+      "model": 1.6392258064516145,
+      "correlation": 0.3903655995383175
+    },
+    {
+      "date": 1338422400000,
+      "grace": 2.3035134418160683,
+      "model": 3.649817204301076,
+      "correlation": 0.3698634397798947
+    },
+    {
+      "date": 1341014400000,
+      "grace": -0.3558711265232375,
+      "model": 3.041850000000001,
+      "correlation": 0.20500337668929855
+    },
+    {
+      "date": 1343692800000,
+      "grace": 0.3979738630154935,
+      "model": 4.701376344086022,
+      "correlation": -0.10150507849512692
+    },
+    {
+      "date": 1346371200000,
+      "grace": 1.5232504532461013,
+      "model": 3.718521505376344,
+      "correlation": -0.4318914840299344
+    },
+    {
+      "date": 1354233600000,
+      "grace": 6.229088285869515,
+      "model": 5.270266666666666,
+      "correlation": -0.5391605304174384
+    },
+    {
+      "date": 1354233600000,
+      "grace": 2.9452850849076757,
+      "model": 5.270266666666666,
+      "correlation": -0.6734374020216529
+    },
+    {
+      "date": 1356912000000,
+      "grace": 2.891204940183325,
+      "model": 3.1641397849462365,
+      "correlation": -0.7196707887376124
+    },
+    {
+      "date": 1359590400000,
+      "grace": 4.097678241944369,
+      "model": 2.702091397849463,
+      "correlation": -0.659827721790862
+    },
+    {
+      "date": 1367280000000,
+      "grace": 3.498322199955868,
+      "model": 1.3508388888888874,
+      "correlation": -0.5039785045943934
+    },
+    {
+      "date": 1367280000000,
+      "grace": 1.8389151485957629,
+      "model": 1.3508388888888874,
+      "correlation": -0.39519280004899776
+    },
+    {
+      "date": 1369958400000,
+      "grace": -3.661480869353656,
+      "model": 0.9972043010752696,
+      "correlation": 0.20071967075862643
+    },
+    {
+      "date": 1372550400000,
+      "grace": -5.556795257596422,
+      "model": -0.7815499999999993,
+      "correlation": 0.6715261193759964
+    },
+    {
+      "date": 1380499200000,
+      "grace": -7.441427007909223,
+      "model": -3.166944444444444,
+      "correlation": 0.8030700305214085
+    },
+    {
+      "date": 1383177600000,
+      "grace": -0.6725260071514717,
+      "model": -3.0978548387096785,
+      "correlation": 0.7385912713842073
+    },
+    {
+      "date": 1385769600000,
+      "grace": 5.089709571506912,
+      "model": -0.18010000000000126,
+      "correlation": 0.6790181187269234
+    },
+    {
+      "date": 1388448000000,
+      "grace": 4.92335813855403,
+      "model": 0.6890107526881728,
+      "correlation": 0.653170317469702
+    },
+    {
+      "date": 1393545600000,
+      "grace": 4.280434968553838,
+      "model": -0.9364168719211818,
+      "correlation": 0.5140874225657359
+    },
+    {
+      "date": 1396224000000,
+      "grace": 2.257541189572059,
+      "model": -1.1364516129032243,
+      "correlation": 0.5108601187313301
+    },
+    {
+      "date": 1398816000000,
+      "grace": 0.2484366652020046,
+      "model": -2.618461111111113,
+      "correlation": 0.4878056536875782
+    },
+    {
+      "date": 1401494400000,
+      "grace": -3.4678738708348917,
+      "model": -0.46337634408602035,
+      "correlation": 0.407599794744162
+    },
+    {
+      "date": 1406764800000,
+      "grace": -4.654832540354266,
+      "model": -1.336881720430108,
+      "correlation": 0.358650787907522
+    },
+    {
+      "date": 1409443200000,
+      "grace": -6.419379166243321,
+      "model": -1.7145430107526887,
+      "correlation": 0.3420613364883388
+    },
+    {
+      "date": 1412035200000,
+      "grace": -3.822917223794695,
+      "model": -2.4768777777777773,
+      "correlation": 0.5195725515648372
+    },
+    {
+      "date": 1414713600000,
+      "grace": -1.9078874842626328,
+      "model": -2.544048387096775,
+      "correlation": 0.6017169692601646
+    },
+    {
+      "date": 1422662400000,
+      "grace": 5.99017827340814,
+      "model": -0.6041989247311825,
+      "correlation": 0.5407024779343389
+    },
+    {
+      "date": 1422662400000,
+      "grace": 4.41703041935793,
+      "model": -0.6041989247311825,
+      "correlation": 0.5984577667485814
+    },
+    {
+      "date": 1425081600000,
+      "grace": 4.630180788739058,
+      "model": 0.12261884236453113,
+      "correlation": 0.6024500478114688
+    },
+    {
+      "date": 1427760000000,
+      "grace": 5.740587499702412,
+      "model": 0.24309677419354792,
+      "correlation": 0.6136299512580934
+    },
+    {
+      "date": 1430352000000,
+      "grace": 4.864619572401765,
+      "model": 1.0153388888888877,
+      "correlation": 0.6541567556110799
+    },
+    {
+      "date": 1435622400000,
+      "grace": 1.2113904734057035,
+      "model": 3.3744166666666677,
+      "correlation": 0.48432152557024244
+    },
+    {
+      "date": 1438300800000,
+      "grace": -0.2459760319478565,
+      "model": 3.2700537634408597,
+      "correlation": 0.3944042264922054
+    },
+    {
+      "date": 1440979200000,
+      "grace": -2.832474858231147,
+      "model": 2.2432311827956988,
+      "correlation": 0.2828568342744628
+    },
+    {
+      "date": 1451520000000,
+      "grace": 9.948145480614812,
+      "model": 0.6717849462365599,
+      "correlation": 0.22432108942427342
+    },
+    {
+      "date": 1454198400000,
+      "grace": -2.018513707020384,
+      "model": -0.2839086021505377,
+      "correlation": 0.10398028946166636
+    },
+    {
+      "date": 1454198400000,
+      "grace": 5.660570617359693,
+      "model": -0.2839086021505377,
+      "correlation": -0.15212558662809464
+    },
+    {
+      "date": 1456704000000,
+      "grace": 5.313144836497928,
+      "model": 1.3803614532019726,
+      "correlation": -0.4605882835698127
+    },
+    {
+      "date": 1464652800000,
+      "grace": -1.046395543290546,
+      "model": -0.19911827956989114,
+      "correlation": -0.306949764605207
+    },
+    {
+      "date": 1464652800000,
+      "grace": -4.885692582129726,
+      "model": -0.19911827956989114,
+      "correlation": -0.10471066352210093
+    },
+    {
+      "date": 1467244800000,
+      "grace": -2.601113410927306,
+      "model": -0.10994999999999866,
+      "correlation": 5.576868649853798e-05
+    },
+    {
+      "date": 1472601600000,
+      "grace": 0.121774237529349,
+      "model": 3.5621344086021502,
+      "correlation": 0.006963045769338601
+    },
+    {
+      "date": 1480464000000,
+      "grace": -0.1971797409601413,
+      "model": -2.148033333333334,
+      "correlation": 0.0507342371037668
+    },
+    {
+      "date": 1483142400000,
+      "grace": 1.8983017441589771,
+      "model": -1.0467634408602162,
+      "correlation": 0.011782449578512206
+    },
+    {
+      "date": 1485820800000,
+      "grace": 5.9500061759275855,
+      "model": -1.4301666666666666,
+      "correlation": -0.05469233313936032
+    },
+    {
+      "date": 1490918400000,
+      "grace": 9.03906160516152,
+      "model": -1.0146451612903213,
+      "correlation": -0.02389424971988974
+    },
+    {
+      "date": 1493510400000,
+      "grace": 6.857308495872992,
+      "model": 0.32587222222222145,
+      "correlation": -0.08284404895805568
+    },
+    {
+      "date": 1496188800000,
+      "grace": 3.772327670680976,
+      "model": 3.3261397849462373,
+      "correlation": -0.026822714846076994
+    },
+    {
+      "date": 1496188800000,
+      "grace": 0.021032099401527,
+      "model": 3.3261397849462373,
+      "correlation": -0.07492790388003072
+    },
+    {
+      "date": 1527724800000,
+      "grace": -3.147852554133609,
+      "model": 1.0933010752688173,
+      "correlation": -0.14160866365585756
+    },
+    {
+      "date": 1530316800000,
+      "grace": -5.344823999954896,
+      "model": -2.958783333333333,
+      "correlation": 0.06256222417298644
+    },
+    {
+      "date": 1540944000000,
+      "grace": -0.4049932404036154,
+      "model": -2.5638548387096782,
+      "correlation": 0.08307091398158549
+    },
+    {
+      "date": 1540944000000,
+      "grace": -1.2049464749080718,
+      "model": -2.5638548387096782,
+      "correlation": 0.13608631745477479
+    },
+    {
+      "date": 1543536000000,
+      "grace": -3.68305756968259,
+      "model": -4.231000000000001,
+      "correlation": 0.3275424138452405
+    },
+    {
+      "date": 1546214400000,
+      "grace": -1.4254105291251218,
+      "model": -5.918569892473118,
+      "correlation": 0.3556874788635644
+    },
+    {
+      "date": 1548892800000,
+      "grace": 0.5516343775595255,
+      "model": -5.334586021505377,
+      "correlation": 0.3366933636877661
+    },
+    {
+      "date": 1551312000000,
+      "grace": 4.615174567622935,
+      "model": -3.8373454433497525,
+      "correlation": 0.27667147904352096
+    },
+    {
+      "date": 1553990400000,
+      "grace": 5.550793743410512,
+      "model": -1.1403870967741927,
+      "correlation": 0.29058473175608335
+    },
+    {
+      "date": 1556582400000,
+      "grace": 1.3121323042645523,
+      "model": -1.6026611111111109,
+      "correlation": 0.22250440614955622
+    },
+    {
+      "date": 1559260800000,
+      "grace": -2.04182111360674,
+      "model": -1.2935698924731174,
+      "correlation": 0.026546566165590077
+    },
+    {
+      "date": 1561852800000,
+      "grace": -5.656449360830762,
+      "model": -0.026083333333332348,
+      "correlation": -0.16501434020470443
+    },
+    {
+      "date": 1564531200000,
+      "grace": -6.929028448263108,
+      "model": -1.8992688172043013,
+      "correlation": -0.13158968674099025
+    },
+    {
+      "date": 1567209600000,
+      "grace": -3.992549325784964,
+      "model": -4.639510752688173,
+      "correlation": -0.06959499219449686
+    },
+    {
+      "date": 1569801600000,
+      "grace": -3.507607773585901,
+      "model": -4.253877777777777,
+      "correlation": -0.035712622116750435
+    },
+    {
+      "date": 1572480000000,
+      "grace": -3.48155137364853,
+      "model": -2.6423064516129044,
+      "correlation": -0.047567069383549286
+    },
+    {
+      "date": 1575072000000,
+      "grace": 3.1590960554037992,
+      "model": -1.222433333333334,
+      "correlation": 0.008322684778438514
+    },
+    {
+      "date": 1577750400000,
+      "grace": 9.007031367776415,
+      "model": 0.49881720430107457,
+      "correlation": 0.26536643776515884
+    },
+    {
+      "date": 1580428800000,
+      "grace": 13.475622630068182,
+      "model": 1.6197043010752683,
+      "correlation": 0.5614191737002688
+    },
+    {
+      "date": 1582934400000,
+      "grace": 15.3014777514127,
+      "model": 3.1602924876847265,
+      "correlation": 0.7875821897059074
+    },
+    {
+      "date": 1585612800000,
+      "grace": 11.07797155824993,
+      "model": 4.426,
+      "correlation": 0.8107218141915751
+    },
+    {
+      "date": 1588204800000,
+      "grace": 10.515544176892112,
+      "model": 4.640238888888888,
+      "correlation": 0.8187774029813341
+    },
+    {
+      "date": 1590883200000,
+      "grace": -0.3549468418528803,
+      "model": 6.004430107526884,
+      "correlation": 0.63820479069937
+    },
+    {
+      "date": 1593475200000,
+      "grace": 0.59697477341816,
+      "model": -0.32778333333333176,
+      "correlation": 0.6654254281222186
+    },
+    {
+      "date": 1596153600000,
+      "grace": -1.0679746310968403,
+      "model": 1.3782150537634408,
+      "correlation": 0.6200348416786233
+    },
+    {
+      "date": 1598832000000,
+      "grace": 0.7420850666737538,
+      "model": -0.29189784946236585,
+      "correlation": 0.5569519081018167
+    },
+    {
+      "date": 1601424000000,
+      "grace": -0.5894869918376995,
+      "model": -0.7035111111111108,
+      "correlation": 0.4884218372202277
+    },
+    {
+      "date": 1604102400000,
+      "grace": 7.824323070788109,
+      "model": 0.037048387096773716,
+      "correlation": 0.3378435260222216
+    },
+    {
+      "date": 1606694400000,
+      "grace": 3.0876608881297507,
+      "model": 1.474966666666667,
+      "correlation": 0.31500957949054603
+    },
+    {
+      "date": 1609372800000,
+      "grace": 4.265284465158947,
+      "model": 0.44707526881720483,
+      "correlation": 0.3619677200531308
+    },
+    {
+      "date": 1612051200000,
+      "grace": 6.18334775181058,
+      "model": 0.38551075268817137,
+      "correlation": 0.3905252762506986
+    },
+    {
+      "date": 1614470400000,
+      "grace": 8.684704584385107,
+      "model": 0.6812974137931054,
+      "correlation": 0.29051118967635353
+    },
+    {
+      "date": 1617148800000,
+      "grace": 7.981068616880132,
+      "model": 1.8740645161290335,
+      "correlation": 0.1387611457485562
+    },
+    {
+      "date": 1619740800000,
+      "grace": 4.3895761448262895,
+      "model": 1.0679388888888894,
+      "correlation": -0.1536041408917568
+    },
+    {
+      "date": 1622419200000,
+      "grace": 0.9591535221330164,
+      "model": 2.825333333333333,
+      "correlation": 0.1056911082251341
+    },
+    {
+      "date": 1625011200000,
+      "grace": -2.8542897106566167,
+      "model": 0.8402833333333346,
+      "correlation": 0.016226031674236165
+    },
+    {
+      "date": 1627689600000,
+      "grace": -1.5857252132326516,
+      "model": -3.596301075268818,
+      "correlation": 0.35589516111980596
+    },
+    {
+      "date": 1630368000000,
+      "grace": -0.0436482929369359,
+      "model": -0.93144623655914,
+      "correlation": 0.38027164129321306
+    },
+    {
+      "date": 1632960000000,
+      "grace": 0.8209120042093965,
+      "model": -0.3954111111111107,
+      "correlation": 0.36106361790193936
+    },
+    {
+      "date": 1635638400000,
+      "grace": 3.493868340357676,
+      "model": 0.840919354838709,
+      "correlation": 0.4181774162799783
+    },
+    {
+      "date": 1638230400000,
+      "grace": 4.216023180397837,
+      "model": 1.9278333333333322,
+      "correlation": 0.4337124755543144
+    },
+    {
+      "date": 1640908800000,
+      "grace": 6.15093087299722,
+      "model": 0.2753655913978488,
+      "correlation": 0.41324629629704956
+    },
+    {
+      "date": 1643587200000,
+      "grace": 11.878183764905254,
+      "model": 0.07531720430107569,
+      "correlation": 0.30811539188971665
+    },
+    {
+      "date": 1646006400000,
+      "grace": 12.322340597264846,
+      "model": 1.8577974137931061,
+      "correlation": 0.3865624725960227
+    },
+    {
+      "date": 1648684800000,
+      "grace": 11.850521750720658,
+      "model": 3.292838709677417,
+      "correlation": 0.4768763508778488
+    },
+    {
+      "date": 1651276800000,
+      "grace": 7.980752578914679,
+      "model": 4.325205555555552,
+      "correlation": 0.5036265099267471
+    },
+    {
+      "date": 1653955200000,
+      "grace": 5.285878343751187,
+      "model": 3.3093010752688183,
+      "correlation": 0.5706623529970992
+    },
+    {
+      "date": 1656547200000,
+      "grace": 2.2890151194501653,
+      "model": 1.3741166666666675,
+      "correlation": 0.6091685727781945
+    },
+    {
+      "date": 1659225600000,
+      "grace": 1.8545522910764844,
+      "model": -0.4673333333333338,
+      "correlation": 0.5050192673815245
+    },
+    {
+      "date": 1661904000000,
+      "grace": -3.4729083573223947,
+      "model": -0.3382204301075271,
+      "correlation": 0.49942646227493503
+    },
+    {
+      "date": 1664496000000,
+      "grace": 2.114603257225036,
+      "model": -2.5069444444444438,
+      "correlation": 0.48012997726944934
+    },
+    {
+      "date": 1667174400000,
+      "grace": 1.726181853011941,
+      "model": -2.2701774193548396,
+      "correlation": 0.5196539905854289
+    },
+    {
+      "date": 1669766400000,
+      "grace": 0.1759319330203961,
+      "model": -2.3644333333333343,
+      "correlation": 0.5890174126492719
+    },
+    {
+      "date": 1672444800000,
+      "grace": 4.805035404752249,
+      "model": -3.3565376344086015,
+      "correlation": 0.5360778556442087
+    },
+    {
+      "date": 1675123200000,
+      "grace": 10.656612304289595,
+      "model": -1.2319408602150528,
+      "correlation": 0.49207094706719023
+    },
+    {
+      "date": 1677542400000,
+      "grace": 8.725933037910329,
+      "model": -1.1258097290640379,
+      "correlation": 0.39854657764849305
+    },
+    {
+      "date": 1680220800000,
+      "grace": 6.92747801794284,
+      "model": 0.5491935483870964,
+      "correlation": 0.25903140948013137
+    },
+    {
+      "date": 1682812800000,
+      "grace": 5.464532571912581,
+      "model": 1.4874722222222232,
+      "correlation": 0.1315676406235567
+    },
+    {
+      "date": 1685491200000,
+      "grace": -1.749564769222456,
+      "model": 1.3374301075268828,
+      "correlation": -0.08195685907140912
+    },
+    {
+      "date": 1688083200000,
+      "grace": -1.2415757049177727,
+      "model": -2.120016666666666,
+      "correlation": 0.01350824308621001
+    },
+    {
+      "date": 1690761600000,
+      "grace": 4.172725791137006,
+      "model": -1.6178172043010757,
+      "correlation": 0.01599069931010698
+    },
+    {
+      "date": 1693440000000,
+      "grace": 5.298555920770221,
+      "model": 1.0595537634408596,
+      "correlation": 0.14085256223542417
+    },
+    {
+      "date": 1696032000000,
+      "grace": 6.154367488981597,
+      "model": 2.2735222222222227,
+      "correlation": 0.16608330475174593
+    },
+    {
+      "date": 1698710400000,
+      "grace": 3.894988607285222,
+      "model": 4.778177419354837,
+      "correlation": 0.05825701397631661
+    },
+    {
+      "date": 1701302400000,
+      "grace": 5.123545581885488,
+      "model": 3.442433333333332,
+      "correlation": -0.04611591697519844
+    },
+    {
+      "date": 1703980800000,
+      "grace": 9.21172503738766,
+      "model": 1.8190752688172047,
+      "correlation": -0.005340345090967465
+    },
+    {
+      "date": 1706659200000,
+      "grace": 15.082214991010474,
+      "model": 1.2328655913978501,
+      "correlation": 0.13725062188502102
+    },
+    {
+      "date": 1709164800000,
+      "grace": 11.580336466346822,
+      "model": 2.0822924876847306,
+      "correlation": 0.26086615048557066
+    },
+    {
+      "date": 1711843200000,
+      "grace": 10.38469337506217,
+      "model": 2.736064516129032,
+      "correlation": 0.3122585379016411
+    },
+    {
+      "date": 1714435200000,
+      "grace": 6.368670415405097,
+      "model": 4.027372222222223,
+      "correlation": 0.29633588401317124
+    },
+    {
+      "date": 1717113600000,
+      "grace": 4.061016562928422,
+      "model": 2.8264301075268836,
+      "correlation": 0.2703536519596708
+    },
+    {
+      "date": 1719705600000,
+      "grace": 5.295471163121751,
+      "model": -0.48434999999999917,
+      "correlation": -0.04217492589157242
+    },
+    {
+      "date": 1722384000000,
+      "grace": 4.991411448194256,
+      "model": -0.9592365591397853,
+      "correlation": -0.11457438836500401
+    },
+    {
+      "date": 1725062400000,
+      "grace": 1.9879361551383916,
+      "model": -2.8127043010752693,
+      "correlation": 0.1674689890522784
+    }
+  ],
+  "metrics": {
+    "correlation": 0.519,
+    "r_squared": 0.27,
+    "rmse": 4.71,
+    "bias": -1.32,
+    "n_points": 237
+  },
+  "seasonal": {
+    "Winter": {
+      "correlation": 0.679,
+      "rmse": 6.52,
+      "bias": -5.53,
+      "n_points": 61
+    },
+    "Spring": {
+      "correlation": 0.485,
+      "rmse": 4.26,
+      "bias": -1.54,
+      "n_points": 62
+    },
+    "Summer": {
+      "correlation": 0.523,
+      "rmse": 4.13,
+      "bias": 2.28,
+      "n_points": 59
+    },
+    "Autumn": {
+      "correlation": 0.759,
+      "rmse": 3.09,
+      "bias": -0.28,
+      "n_points": 55
+    }
+  },
+  "trend_data": [
+    {
+      "year": 2002,
+      "grace": -8.139731077915522,
+      "model": -4.318044002816181
+    },
+    {
+      "year": 2003,
+      "grace": -5.867559905415993,
+      "model": -5.467064844335618
+    },
+    {
+      "year": 2004,
+      "grace": 0.25636530695288773,
+      "model": 0.5991661675082839
+    },
+    {
+      "year": 2005,
+      "grace": 0.3573653009894142,
+      "model": 1.24060661158636
+    },
+    {
+      "year": 2006,
+      "grace": -3.3928598719972602,
+      "model": -3.39341530981661
+    },
+    {
+      "year": 2007,
+      "grace": 0.8225205482235175,
+      "model": 0.3485919226462677
+    },
+    {
+      "year": 2008,
+      "grace": 2.1830907280605656,
+      "model": 2.3807838433429858
+    },
+    {
+      "year": 2009,
+      "grace": -0.3760619887468966,
+      "model": -1.0512835893865025
+    },
+    {
+      "year": 2010,
+      "grace": -1.9107067707374974,
+      "model": -1.734282663076017
+    },
+    {
+      "year": 2011,
+      "grace": 2.084766485097828,
+      "model": -1.3307325770015426
+    },
+    {
+      "year": 2012,
+      "grace": 3.682078695440615,
+      "model": 3.218545186847821
+    },
+    {
+      "year": 2013,
+      "grace": 0.23508379539401889,
+      "model": -0.015162783751493651
+    },
+    {
+      "year": 2014,
+      "grace": -1.685809682770238,
+      "model": -1.6533821045098611
+    },
+    {
+      "year": 2015,
+      "grace": 3.7470757352723134,
+      "model": 1.081349246124932
+    },
+    {
+      "year": 2016,
+      "grace": 0.24943293902420482,
+      "model": 0.07463281379663513
+    },
+    {
+      "year": 2017,
+      "grace": 5.12794720940892,
+      "model": 0.9066679928315416
+    },
+    {
+      "year": 2018,
+      "grace": -2.5351807280346503,
+      "model": -2.8571269713261653
+    },
+    {
+      "year": 2019,
+      "grace": -0.11776208164018875,
+      "model": -2.2827677355718583
+    },
+    {
+      "year": 2020,
+      "grace": 5.406211326333685,
+      "model": 1.8220649056344203
+    },
+    {
+      "year": 2021,
+      "grace": 3.1996601500975874,
+      "model": 0.48294900789972406
+    },
+    {
+      "year": 2022,
+      "grace": 4.900840711397541,
+      "model": 0.2442441691900464
+    },
+    {
+      "year": 2023,
+      "grace": 5.219943657113526,
+      "model": 0.8876061187548189
+    },
+    {
+      "year": 2024,
+      "grace": 7.468968822150923,
+      "model": 1.081091758093208
+    }
+  ],
+  "trend_stats": {
+    "model": {
+      "slope": 0.12,
+      "trend": "increasing",
+      "significant": true
+    },
+    "grace": {
+      "slope": 0.371,
+      "trend": "increasing",
+      "significant": true
+    }
+  },
+  "scatter_data": [
+    {
+      "grace": -12.049774290508717,
+      "model": -6.55259677419355,
+      "year": 2002,
+      "month": 10
+    },
+    {
+      "grace": -12.829900153828053,
+      "model": -7.669300000000001,
+      "year": 2002,
+      "month": 11
+    },
+    {
+      "grace": -7.889660071285223,
+      "model": -8.85605376344086,
+      "year": 2002,
+      "month": 12
+    },
+    {
+      "grace": -3.512320045541794,
+      "model": -8.60555376344086,
+      "year": 2003,
+      "month": 1
+    },
+    {
+      "grace": -4.4070669854034445,
+      "model": -7.545416871921182,
+      "year": 2003,
+      "month": 2
+    },
+    {
+      "grace": -5.121392875185768,
+      "model": -7.401064516129033,
+      "year": 2003,
+      "month": 3
+    },
+    {
+      "grace": -6.172524314586443,
+      "model": -7.0716277777777785,
+      "year": 2003,
+      "month": 4
+    },
+    {
+      "grace": -8.195338208765554,
+      "model": -2.649916666666666,
+      "year": 2003,
+      "month": 6
+    },
+    {
+      "grace": -12.021195060267308,
+      "model": -4.742494623655914,
+      "year": 2003,
+      "month": 7
+    },
+    {
+      "grace": -8.613866464448227,
+      "model": -5.257381720430108,
+      "year": 2003,
+      "month": 8
+    },
+    {
+      "grace": -8.111008624906706,
+      "model": -5.671711111111111,
+      "year": 2003,
+      "month": 9
+    },
+    {
+      "grace": -6.616941078356396,
+      "model": -3.167661290322582,
+      "year": 2003,
+      "month": 10
+    },
+    {
+      "grace": -2.8045359612865046,
+      "model": -3.869766666666668,
+      "year": 2003,
+      "month": 11
+    },
+    {
+      "grace": 1.0330306591722238,
+      "model": -4.155118279569892,
+      "year": 2003,
+      "month": 12
+    },
+    {
+      "grace": 0.2302996796293299,
+      "model": -2.277190270935961,
+      "year": 2004,
+      "month": 2
+    },
+    {
+      "grace": 0.6268562344145595,
+      "model": -2.277190270935961,
+      "year": 2004,
+      "month": 2
+    },
+    {
+      "grace": 2.429879804809683,
+      "model": -1.1555806451612902,
+      "year": 2004,
+      "month": 3
+    },
+    {
+      "grace": -3.386372522726908,
+      "model": -1.9083611111111107,
+      "year": 2004,
+      "month": 4
+    },
+    {
+      "grace": -3.449548995067639,
+      "model": -2.4188279569892464,
+      "year": 2004,
+      "month": 5
+    },
+    {
+      "grace": 0.1765812753481298,
+      "model": 0.011083333333334444,
+      "year": 2004,
+      "month": 6
+    },
+    {
+      "grace": -3.907887303273205,
+      "model": 2.767086021505376,
+      "year": 2004,
+      "month": 7
+    },
+    {
+      "grace": -1.6329815008819843,
+      "model": 3.626682795698924,
+      "year": 2004,
+      "month": 8
+    },
+    {
+      "grace": -0.3093711630997177,
+      "model": 4.106122222222223,
+      "year": 2004,
+      "month": 9
+    },
+    {
+      "grace": 0.3274491351010439,
+      "model": 3.9624354838709683,
+      "year": 2004,
+      "month": 10
+    },
+    {
+      "grace": 3.713163627794517,
+      "model": 1.8004333333333324,
+      "year": 2004,
+      "month": 11
+    },
+    {
+      "grace": 8.258315411386844,
+      "model": 0.9533010752688167,
+      "year": 2004,
+      "month": 12
+    },
+    {
+      "grace": 8.157864937980733,
+      "model": 2.9326720430107525,
+      "year": 2005,
+      "month": 1
+    },
+    {
+      "grace": 3.017904757175652,
+      "model": 3.7994402709359623,
+      "year": 2005,
+      "month": 2
+    },
+    {
+      "grace": 2.2657882461712417,
+      "model": 2.57025806451613,
+      "year": 2005,
+      "month": 3
+    },
+    {
+      "grace": 3.706433389932661,
+      "model": 1.3002722222222225,
+      "year": 2005,
+      "month": 4
+    },
+    {
+      "grace": -0.415354460249967,
+      "model": 3.128655913978495,
+      "year": 2005,
+      "month": 5
+    },
+    {
+      "grace": -5.800795500295753,
+      "model": 2.1547833333333335,
+      "year": 2005,
+      "month": 6
+    },
+    {
+      "grace": -2.381802631793017,
+      "model": -0.6312365591397855,
+      "year": 2005,
+      "month": 7
+    },
+    {
+      "grace": -1.1160646828778826,
+      "model": 1.8947473118279565,
+      "year": 2005,
+      "month": 8
+    },
+    {
+      "grace": -2.047895096646573,
+      "model": 0.6460555555555558,
+      "year": 2005,
+      "month": 9
+    },
+    {
+      "grace": -1.4033889050892638,
+      "model": -1.1853387096774197,
+      "year": 2005,
+      "month": 10
+    },
+    {
+      "grace": -0.1319036041604988,
+      "model": -1.113266666666667,
+      "year": 2005,
+      "month": 11
+    },
+    {
+      "grace": 0.4375971617256375,
+      "model": -0.6097634408602151,
+      "year": 2005,
+      "month": 12
+    },
+    {
+      "grace": 0.0067981324303779,
+      "model": -0.9156827956989257,
+      "year": 2006,
+      "month": 1
+    },
+    {
+      "grace": -1.5603802084799197,
+      "model": -2.3076668719211817,
+      "year": 2006,
+      "month": 2
+    },
+    {
+      "grace": 2.885264969311479,
+      "model": -2.8930322580645154,
+      "year": 2006,
+      "month": 3
+    },
+    {
+      "grace": -4.967154639682223,
+      "model": -0.8511277777777781,
+      "year": 2006,
+      "month": 4
+    },
+    {
+      "grace": -4.246584456600347,
+      "model": -3.0325376344086017,
+      "year": 2006,
+      "month": 5
+    },
+    {
+      "grace": -8.7210073026286,
+      "model": -1.983216666666666,
+      "year": 2006,
+      "month": 6
+    },
+    {
+      "grace": -12.10519821608429,
+      "model": -4.84636559139785,
+      "year": 2006,
+      "month": 7
+    },
+    {
+      "grace": -10.97867696352998,
+      "model": -8.345962365591397,
+      "year": 2006,
+      "month": 8
+    },
+    {
+      "grace": -9.366857641992045,
+      "model": -7.55641111111111,
+      "year": 2006,
+      "month": 9
+    },
+    {
+      "grace": -1.403528202594949,
+      "model": -4.855112903225807,
+      "year": 2006,
+      "month": 10
+    },
+    {
+      "grace": 3.384862237906415,
+      "model": -2.2462333333333335,
+      "year": 2006,
+      "month": 11
+    },
+    {
+      "grace": 6.358143827976955,
+      "model": -0.8876344086021515,
+      "year": 2006,
+      "month": 12
+    },
+    {
+      "grace": 4.330215703297978,
+      "model": -0.7094247311827964,
+      "year": 2007,
+      "month": 1
+    },
+    {
+      "grace": 3.3125887294831795,
+      "model": -1.0193811576354683,
+      "year": 2007,
+      "month": 2
+    },
+    {
+      "grace": 3.205789395036798,
+      "model": -0.9441290322580631,
+      "year": 2007,
+      "month": 3
+    },
+    {
+      "grace": 2.523762607566604,
+      "model": -2.0359944444444444,
+      "year": 2007,
+      "month": 4
+    },
+    {
+      "grace": -3.8716292648822512,
+      "model": 0.8940752688172058,
+      "year": 2007,
+      "month": 5
+    },
+    {
+      "grace": -2.7635399561081275,
+      "model": -0.6392166666666661,
+      "year": 2007,
+      "month": 6
+    },
+    {
+      "grace": -1.777727400521975,
+      "model": 1.3379247311827953,
+      "year": 2007,
+      "month": 7
+    },
+    {
+      "grace": -0.5414738365414962,
+      "model": 1.8122956989247307,
+      "year": 2007,
+      "month": 8
+    },
+    {
+      "grace": -1.4708448028484795,
+      "model": 2.050122222222223,
+      "year": 2007,
+      "month": 9
+    },
+    {
+      "grace": -1.3757313649473395,
+      "model": 1.790564516129031,
+      "year": 2007,
+      "month": 10
+    },
+    {
+      "grace": 3.5506314167448467,
+      "model": 1.2649333333333317,
+      "year": 2007,
+      "month": 11
+    },
+    {
+      "grace": 4.748205352402472,
+      "model": 0.38133333333333397,
+      "year": 2007,
+      "month": 12
+    },
+    {
+      "grace": 6.755836791843175,
+      "model": 0.4512526881720422,
+      "year": 2008,
+      "month": 1
+    },
+    {
+      "grace": 7.997208801931027,
+      "model": 1.1264649014778332,
+      "year": 2008,
+      "month": 2
+    },
+    {
+      "grace": 5.616589513954653,
+      "model": 2.194290322580647,
+      "year": 2008,
+      "month": 3
+    },
+    {
+      "grace": 1.4193316345351614,
+      "model": 3.710405555555557,
+      "year": 2008,
+      "month": 4
+    },
+    {
+      "grace": -3.367203305562492,
+      "model": 2.55862365591398,
+      "year": 2008,
+      "month": 5
+    },
+    {
+      "grace": -1.3747369290159683,
+      "model": 1.4794166666666673,
+      "year": 2008,
+      "month": 6
+    },
+    {
+      "grace": -2.082560407322278,
+      "model": 2.820666666666667,
+      "year": 2008,
+      "month": 7
+    },
+    {
+      "grace": -2.7491592539053,
+      "model": 3.0454247311827953,
+      "year": 2008,
+      "month": 8
+    },
+    {
+      "grace": 0.8402934004904877,
+      "model": 2.165055555555555,
+      "year": 2008,
+      "month": 9
+    },
+    {
+      "grace": 1.6157752297916543,
+      "model": 2.02066129032258,
+      "year": 2008,
+      "month": 10
+    },
+    {
+      "grace": 7.089314000850418,
+      "model": 3.3971333333333327,
+      "year": 2008,
+      "month": 11
+    },
+    {
+      "grace": 4.436399259136249,
+      "model": 3.6000107526881724,
+      "year": 2008,
+      "month": 12
+    },
+    {
+      "grace": 2.5637366704048774,
+      "model": 2.0117688172043025,
+      "year": 2009,
+      "month": 1
+    },
+    {
+      "grace": 3.7835231930672673,
+      "model": 0.6783331280788172,
+      "year": 2009,
+      "month": 2
+    },
+    {
+      "grace": 3.959954156868991,
+      "model": 0.2281935483870967,
+      "year": 2009,
+      "month": 3
+    },
+    {
+      "grace": 0.535450638658776,
+      "model": -0.21519444444444602,
+      "year": 2009,
+      "month": 4
+    },
+    {
+      "grace": -3.894661848728776,
+      "model": -1.129989247311828,
+      "year": 2009,
+      "month": 5
+    },
+    {
+      "grace": -5.185823687629585,
+      "model": -1.0228499999999991,
+      "year": 2009,
+      "month": 6
+    },
+    {
+      "grace": -2.266930608976887,
+      "model": -1.4480752688172047,
+      "year": 2009,
+      "month": 7
+    },
+    {
+      "grace": 0.4299943676963554,
+      "model": -2.033188172043011,
+      "year": 2009,
+      "month": 8
+    },
+    {
+      "grace": -0.3479552556754404,
+      "model": -1.4109444444444441,
+      "year": 2009,
+      "month": 9
+    },
+    {
+      "grace": -2.798902424788092,
+      "model": -1.7332096774193557,
+      "year": 2009,
+      "month": 10
+    },
+    {
+      "grace": -0.5292000065807568,
+      "model": -3.1030000000000006,
+      "year": 2009,
+      "month": 11
+    },
+    {
+      "grace": -0.7619290592794891,
+      "model": -3.4372473118279565,
+      "year": 2009,
+      "month": 12
+    },
+    {
+      "grace": -0.7621574769928002,
+      "model": -4.345876344086022,
+      "year": 2010,
+      "month": 1
+    },
+    {
+      "grace": 1.7020991811704196,
+      "model": -4.184131157635468,
+      "year": 2010,
+      "month": 2
+    },
+    {
+      "grace": 2.9391390382845253,
+      "model": -1.1203225806451602,
+      "year": 2010,
+      "month": 3
+    },
+    {
+      "grace": 2.5922313281030505,
+      "model": -0.9574277777777791,
+      "year": 2010,
+      "month": 4
+    },
+    {
+      "grace": -3.0831881816554785,
+      "model": 0.08207526881720462,
+      "year": 2010,
+      "month": 5
+    },
+    {
+      "grace": -2.84625578473963,
+      "model": 0.4258500000000005,
+      "year": 2010,
+      "month": 6
+    },
+    {
+      "grace": -4.5405263434640855,
+      "model": -1.0397849462365594,
+      "year": 2010,
+      "month": 7
+    },
+    {
+      "grace": -5.530183612910667,
+      "model": -1.923155913978495,
+      "year": 2010,
+      "month": 8
+    },
+    {
+      "grace": -5.419245164707892,
+      "model": -2.219811111111111,
+      "year": 2010,
+      "month": 9
+    },
+    {
+      "grace": -3.855047850173357,
+      "model": -2.30375806451613,
+      "year": 2010,
+      "month": 10
+    },
+    {
+      "grace": -2.2146396110265574,
+      "model": -1.4907666666666675,
+      "year": 2010,
+      "month": 11
+    },
+    {
+      "grace": 3.927136674549477,
+      "model": -2.941309729064038,
+      "year": 2011,
+      "month": 2
+    },
+    {
+      "grace": 0.1551189796347056,
+      "model": -2.941309729064038,
+      "year": 2011,
+      "month": 2
+    },
+    {
+      "grace": 5.259592380029461,
+      "model": -2.757225806451613,
+      "year": 2011,
+      "month": 3
+    },
+    {
+      "grace": 0.7309090669672758,
+      "model": -3.2534277777777785,
+      "year": 2011,
+      "month": 4
+    },
+    {
+      "grace": -4.643253513436302,
+      "model": -1.345655913978495,
+      "year": 2011,
+      "month": 7
+    },
+    {
+      "grace": -3.697607003662425,
+      "model": -1.345655913978495,
+      "year": 2011,
+      "month": 7
+    },
+    {
+      "grace": -0.0921664963513275,
+      "model": -1.5566397849462368,
+      "year": 2011,
+      "month": 8
+    },
+    {
+      "grace": 1.7308471312248956,
+      "model": -0.09567777777777753,
+      "year": 2011,
+      "month": 9
+    },
+    {
+      "grace": 1.826412532691072,
+      "model": 1.9948870967741925,
+      "year": 2011,
+      "month": 10
+    },
+    {
+      "grace": 8.820318446769262,
+      "model": -0.1980215053763441,
+      "year": 2011,
+      "month": 12
+    },
+    {
+      "grace": 8.915123137660014,
+      "model": -0.1980215053763441,
+      "year": 2011,
+      "month": 12
+    },
+    {
+      "grace": 4.893974510306461,
+      "model": 1.4018333333333342,
+      "year": 2012,
+      "month": 1
+    },
+    {
+      "grace": 8.639828911342693,
+      "model": 0.3281545566502473,
+      "year": 2012,
+      "month": 2
+    },
+    {
+      "grace": 7.352538590242056,
+      "model": 1.6392258064516145,
+      "year": 2012,
+      "month": 3
+    },
+    {
+      "grace": 2.3035134418160683,
+      "model": 3.649817204301076,
+      "year": 2012,
+      "month": 5
+    },
+    {
+      "grace": -0.3558711265232375,
+      "model": 3.041850000000001,
+      "year": 2012,
+      "month": 6
+    },
+    {
+      "grace": 0.3979738630154935,
+      "model": 4.701376344086022,
+      "year": 2012,
+      "month": 7
+    },
+    {
+      "grace": 1.5232504532461013,
+      "model": 3.718521505376344,
+      "year": 2012,
+      "month": 8
+    },
+    {
+      "grace": 6.229088285869515,
+      "model": 5.270266666666666,
+      "year": 2012,
+      "month": 11
+    },
+    {
+      "grace": 2.9452850849076757,
+      "model": 5.270266666666666,
+      "year": 2012,
+      "month": 11
+    },
+    {
+      "grace": 2.891204940183325,
+      "model": 3.1641397849462365,
+      "year": 2012,
+      "month": 12
+    },
+    {
+      "grace": 4.097678241944369,
+      "model": 2.702091397849463,
+      "year": 2013,
+      "month": 1
+    },
+    {
+      "grace": 3.498322199955868,
+      "model": 1.3508388888888874,
+      "year": 2013,
+      "month": 4
+    },
+    {
+      "grace": 1.8389151485957629,
+      "model": 1.3508388888888874,
+      "year": 2013,
+      "month": 4
+    },
+    {
+      "grace": -3.661480869353656,
+      "model": 0.9972043010752696,
+      "year": 2013,
+      "month": 5
+    },
+    {
+      "grace": -5.556795257596422,
+      "model": -0.7815499999999993,
+      "year": 2013,
+      "month": 6
+    },
+    {
+      "grace": -7.441427007909223,
+      "model": -3.166944444444444,
+      "year": 2013,
+      "month": 9
+    },
+    {
+      "grace": -0.6725260071514717,
+      "model": -3.0978548387096785,
+      "year": 2013,
+      "month": 10
+    },
+    {
+      "grace": 5.089709571506912,
+      "model": -0.18010000000000126,
+      "year": 2013,
+      "month": 11
+    },
+    {
+      "grace": 4.92335813855403,
+      "model": 0.6890107526881728,
+      "year": 2013,
+      "month": 12
+    },
+    {
+      "grace": 4.280434968553838,
+      "model": -0.9364168719211818,
+      "year": 2014,
+      "month": 2
+    },
+    {
+      "grace": 2.257541189572059,
+      "model": -1.1364516129032243,
+      "year": 2014,
+      "month": 3
+    },
+    {
+      "grace": 0.2484366652020046,
+      "model": -2.618461111111113,
+      "year": 2014,
+      "month": 4
+    },
+    {
+      "grace": -3.4678738708348917,
+      "model": -0.46337634408602035,
+      "year": 2014,
+      "month": 5
+    },
+    {
+      "grace": -4.654832540354266,
+      "model": -1.336881720430108,
+      "year": 2014,
+      "month": 7
+    },
+    {
+      "grace": -6.419379166243321,
+      "model": -1.7145430107526887,
+      "year": 2014,
+      "month": 8
+    },
+    {
+      "grace": -3.822917223794695,
+      "model": -2.4768777777777773,
+      "year": 2014,
+      "month": 9
+    },
+    {
+      "grace": -1.9078874842626328,
+      "model": -2.544048387096775,
+      "year": 2014,
+      "month": 10
+    },
+    {
+      "grace": 5.99017827340814,
+      "model": -0.6041989247311825,
+      "year": 2015,
+      "month": 1
+    },
+    {
+      "grace": 4.41703041935793,
+      "model": -0.6041989247311825,
+      "year": 2015,
+      "month": 1
+    },
+    {
+      "grace": 4.630180788739058,
+      "model": 0.12261884236453113,
+      "year": 2015,
+      "month": 2
+    },
+    {
+      "grace": 5.740587499702412,
+      "model": 0.24309677419354792,
+      "year": 2015,
+      "month": 3
+    },
+    {
+      "grace": 4.864619572401765,
+      "model": 1.0153388888888877,
+      "year": 2015,
+      "month": 4
+    },
+    {
+      "grace": 1.2113904734057035,
+      "model": 3.3744166666666677,
+      "year": 2015,
+      "month": 6
+    },
+    {
+      "grace": -0.2459760319478565,
+      "model": 3.2700537634408597,
+      "year": 2015,
+      "month": 7
+    },
+    {
+      "grace": -2.832474858231147,
+      "model": 2.2432311827956988,
+      "year": 2015,
+      "month": 8
+    },
+    {
+      "grace": 9.948145480614812,
+      "model": 0.6717849462365599,
+      "year": 2015,
+      "month": 12
+    },
+    {
+      "grace": -2.018513707020384,
+      "model": -0.2839086021505377,
+      "year": 2016,
+      "month": 1
+    },
+    {
+      "grace": 5.660570617359693,
+      "model": -0.2839086021505377,
+      "year": 2016,
+      "month": 1
+    },
+    {
+      "grace": 5.313144836497928,
+      "model": 1.3803614532019726,
+      "year": 2016,
+      "month": 2
+    },
+    {
+      "grace": -1.046395543290546,
+      "model": -0.19911827956989114,
+      "year": 2016,
+      "month": 5
+    },
+    {
+      "grace": -4.885692582129726,
+      "model": -0.19911827956989114,
+      "year": 2016,
+      "month": 5
+    },
+    {
+      "grace": -2.601113410927306,
+      "model": -0.10994999999999866,
+      "year": 2016,
+      "month": 6
+    },
+    {
+      "grace": 0.121774237529349,
+      "model": 3.5621344086021502,
+      "year": 2016,
+      "month": 8
+    },
+    {
+      "grace": -0.1971797409601413,
+      "model": -2.148033333333334,
+      "year": 2016,
+      "month": 11
+    },
+    {
+      "grace": 1.8983017441589771,
+      "model": -1.0467634408602162,
+      "year": 2016,
+      "month": 12
+    },
+    {
+      "grace": 5.9500061759275855,
+      "model": -1.4301666666666666,
+      "year": 2017,
+      "month": 1
+    },
+    {
+      "grace": 9.03906160516152,
+      "model": -1.0146451612903213,
+      "year": 2017,
+      "month": 3
+    },
+    {
+      "grace": 6.857308495872992,
+      "model": 0.32587222222222145,
+      "year": 2017,
+      "month": 4
+    },
+    {
+      "grace": 3.772327670680976,
+      "model": 3.3261397849462373,
+      "year": 2017,
+      "month": 5
+    },
+    {
+      "grace": 0.021032099401527,
+      "model": 3.3261397849462373,
+      "year": 2017,
+      "month": 5
+    },
+    {
+      "grace": -3.147852554133609,
+      "model": 1.0933010752688173,
+      "year": 2018,
+      "month": 5
+    },
+    {
+      "grace": -5.344823999954896,
+      "model": -2.958783333333333,
+      "year": 2018,
+      "month": 6
+    },
+    {
+      "grace": -0.4049932404036154,
+      "model": -2.5638548387096782,
+      "year": 2018,
+      "month": 10
+    },
+    {
+      "grace": -1.2049464749080718,
+      "model": -2.5638548387096782,
+      "year": 2018,
+      "month": 10
+    },
+    {
+      "grace": -3.68305756968259,
+      "model": -4.231000000000001,
+      "year": 2018,
+      "month": 11
+    },
+    {
+      "grace": -1.4254105291251218,
+      "model": -5.918569892473118,
+      "year": 2018,
+      "month": 12
+    },
+    {
+      "grace": 0.5516343775595255,
+      "model": -5.334586021505377,
+      "year": 2019,
+      "month": 1
+    },
+    {
+      "grace": 4.615174567622935,
+      "model": -3.8373454433497525,
+      "year": 2019,
+      "month": 2
+    },
+    {
+      "grace": 5.550793743410512,
+      "model": -1.1403870967741927,
+      "year": 2019,
+      "month": 3
+    },
+    {
+      "grace": 1.3121323042645523,
+      "model": -1.6026611111111109,
+      "year": 2019,
+      "month": 4
+    },
+    {
+      "grace": -2.04182111360674,
+      "model": -1.2935698924731174,
+      "year": 2019,
+      "month": 5
+    },
+    {
+      "grace": -5.656449360830762,
+      "model": -0.026083333333332348,
+      "year": 2019,
+      "month": 6
+    },
+    {
+      "grace": -6.929028448263108,
+      "model": -1.8992688172043013,
+      "year": 2019,
+      "month": 7
+    },
+    {
+      "grace": -3.992549325784964,
+      "model": -4.639510752688173,
+      "year": 2019,
+      "month": 8
+    },
+    {
+      "grace": -3.507607773585901,
+      "model": -4.253877777777777,
+      "year": 2019,
+      "month": 9
+    },
+    {
+      "grace": -3.48155137364853,
+      "model": -2.6423064516129044,
+      "year": 2019,
+      "month": 10
+    },
+    {
+      "grace": 3.1590960554037992,
+      "model": -1.222433333333334,
+      "year": 2019,
+      "month": 11
+    },
+    {
+      "grace": 9.007031367776415,
+      "model": 0.49881720430107457,
+      "year": 2019,
+      "month": 12
+    },
+    {
+      "grace": 13.475622630068182,
+      "model": 1.6197043010752683,
+      "year": 2020,
+      "month": 1
+    },
+    {
+      "grace": 15.3014777514127,
+      "model": 3.1602924876847265,
+      "year": 2020,
+      "month": 2
+    },
+    {
+      "grace": 11.07797155824993,
+      "model": 4.426,
+      "year": 2020,
+      "month": 3
+    },
+    {
+      "grace": 10.515544176892112,
+      "model": 4.640238888888888,
+      "year": 2020,
+      "month": 4
+    },
+    {
+      "grace": -0.3549468418528803,
+      "model": 6.004430107526884,
+      "year": 2020,
+      "month": 5
+    },
+    {
+      "grace": 0.59697477341816,
+      "model": -0.32778333333333176,
+      "year": 2020,
+      "month": 6
+    },
+    {
+      "grace": -1.0679746310968403,
+      "model": 1.3782150537634408,
+      "year": 2020,
+      "month": 7
+    },
+    {
+      "grace": 0.7420850666737538,
+      "model": -0.29189784946236585,
+      "year": 2020,
+      "month": 8
+    },
+    {
+      "grace": -0.5894869918376995,
+      "model": -0.7035111111111108,
+      "year": 2020,
+      "month": 9
+    },
+    {
+      "grace": 7.824323070788109,
+      "model": 0.037048387096773716,
+      "year": 2020,
+      "month": 10
+    },
+    {
+      "grace": 3.0876608881297507,
+      "model": 1.474966666666667,
+      "year": 2020,
+      "month": 11
+    },
+    {
+      "grace": 4.265284465158947,
+      "model": 0.44707526881720483,
+      "year": 2020,
+      "month": 12
+    },
+    {
+      "grace": 6.18334775181058,
+      "model": 0.38551075268817137,
+      "year": 2021,
+      "month": 1
+    },
+    {
+      "grace": 8.684704584385107,
+      "model": 0.6812974137931054,
+      "year": 2021,
+      "month": 2
+    },
+    {
+      "grace": 7.981068616880132,
+      "model": 1.8740645161290335,
+      "year": 2021,
+      "month": 3
+    },
+    {
+      "grace": 4.3895761448262895,
+      "model": 1.0679388888888894,
+      "year": 2021,
+      "month": 4
+    },
+    {
+      "grace": 0.9591535221330164,
+      "model": 2.825333333333333,
+      "year": 2021,
+      "month": 5
+    },
+    {
+      "grace": -2.8542897106566167,
+      "model": 0.8402833333333346,
+      "year": 2021,
+      "month": 6
+    },
+    {
+      "grace": -1.5857252132326516,
+      "model": -3.596301075268818,
+      "year": 2021,
+      "month": 7
+    },
+    {
+      "grace": -0.0436482929369359,
+      "model": -0.93144623655914,
+      "year": 2021,
+      "month": 8
+    },
+    {
+      "grace": 0.8209120042093965,
+      "model": -0.3954111111111107,
+      "year": 2021,
+      "month": 9
+    },
+    {
+      "grace": 3.493868340357676,
+      "model": 0.840919354838709,
+      "year": 2021,
+      "month": 10
+    },
+    {
+      "grace": 4.216023180397837,
+      "model": 1.9278333333333322,
+      "year": 2021,
+      "month": 11
+    },
+    {
+      "grace": 6.15093087299722,
+      "model": 0.2753655913978488,
+      "year": 2021,
+      "month": 12
+    },
+    {
+      "grace": 11.878183764905254,
+      "model": 0.07531720430107569,
+      "year": 2022,
+      "month": 1
+    },
+    {
+      "grace": 12.322340597264846,
+      "model": 1.8577974137931061,
+      "year": 2022,
+      "month": 2
+    },
+    {
+      "grace": 11.850521750720658,
+      "model": 3.292838709677417,
+      "year": 2022,
+      "month": 3
+    },
+    {
+      "grace": 7.980752578914679,
+      "model": 4.325205555555552,
+      "year": 2022,
+      "month": 4
+    },
+    {
+      "grace": 5.285878343751187,
+      "model": 3.3093010752688183,
+      "year": 2022,
+      "month": 5
+    },
+    {
+      "grace": 2.2890151194501653,
+      "model": 1.3741166666666675,
+      "year": 2022,
+      "month": 6
+    },
+    {
+      "grace": 1.8545522910764844,
+      "model": -0.4673333333333338,
+      "year": 2022,
+      "month": 7
+    },
+    {
+      "grace": -3.4729083573223947,
+      "model": -0.3382204301075271,
+      "year": 2022,
+      "month": 8
+    },
+    {
+      "grace": 2.114603257225036,
+      "model": -2.5069444444444438,
+      "year": 2022,
+      "month": 9
+    },
+    {
+      "grace": 1.726181853011941,
+      "model": -2.2701774193548396,
+      "year": 2022,
+      "month": 10
+    },
+    {
+      "grace": 0.1759319330203961,
+      "model": -2.3644333333333343,
+      "year": 2022,
+      "month": 11
+    },
+    {
+      "grace": 4.805035404752249,
+      "model": -3.3565376344086015,
+      "year": 2022,
+      "month": 12
+    },
+    {
+      "grace": 10.656612304289595,
+      "model": -1.2319408602150528,
+      "year": 2023,
+      "month": 1
+    },
+    {
+      "grace": 8.725933037910329,
+      "model": -1.1258097290640379,
+      "year": 2023,
+      "month": 2
+    },
+    {
+      "grace": 6.92747801794284,
+      "model": 0.5491935483870964,
+      "year": 2023,
+      "month": 3
+    },
+    {
+      "grace": 5.464532571912581,
+      "model": 1.4874722222222232,
+      "year": 2023,
+      "month": 4
+    },
+    {
+      "grace": -1.749564769222456,
+      "model": 1.3374301075268828,
+      "year": 2023,
+      "month": 5
+    },
+    {
+      "grace": -1.2415757049177727,
+      "model": -2.120016666666666,
+      "year": 2023,
+      "month": 6
+    },
+    {
+      "grace": 4.172725791137006,
+      "model": -1.6178172043010757,
+      "year": 2023,
+      "month": 7
+    },
+    {
+      "grace": 5.298555920770221,
+      "model": 1.0595537634408596,
+      "year": 2023,
+      "month": 8
+    },
+    {
+      "grace": 6.154367488981597,
+      "model": 2.2735222222222227,
+      "year": 2023,
+      "month": 9
+    },
+    {
+      "grace": 3.894988607285222,
+      "model": 4.778177419354837,
+      "year": 2023,
+      "month": 10
+    },
+    {
+      "grace": 5.123545581885488,
+      "model": 3.442433333333332,
+      "year": 2023,
+      "month": 11
+    },
+    {
+      "grace": 9.21172503738766,
+      "model": 1.8190752688172047,
+      "year": 2023,
+      "month": 12
+    },
+    {
+      "grace": 15.082214991010474,
+      "model": 1.2328655913978501,
+      "year": 2024,
+      "month": 1
+    },
+    {
+      "grace": 11.580336466346822,
+      "model": 2.0822924876847306,
+      "year": 2024,
+      "month": 2
+    },
+    {
+      "grace": 10.38469337506217,
+      "model": 2.736064516129032,
+      "year": 2024,
+      "month": 3
+    },
+    {
+      "grace": 6.368670415405097,
+      "model": 4.027372222222223,
+      "year": 2024,
+      "month": 4
+    },
+    {
+      "grace": 4.061016562928422,
+      "model": 2.8264301075268836,
+      "year": 2024,
+      "month": 5
+    },
+    {
+      "grace": 5.295471163121751,
+      "model": -0.48434999999999917,
+      "year": 2024,
+      "month": 6
+    },
+    {
+      "grace": 4.991411448194256,
+      "model": -0.9592365591397853,
+      "year": 2024,
+      "month": 7
+    },
+    {
+      "grace": 1.9879361551383916,
+      "model": -2.8127043010752693,
+      "year": 2024,
+      "month": 8
+    }
+  ]
+};
+        
+        class ValidationDashboard {
+            constructor() {
+                this.currentTab = 'monthly';
+                this.charts = {};
+                this.data = DASHBOARD_DATA;
+                
+                this.init();
+            }
+
+            init() {
+                this.updateHeaderStats();
+                this.updateValidationMetrics();
+                this.updateSeasonalPerformance();
+                this.updateTrendAnalysis();
+                this.initCharts();
+                this.bindEvents();
+            }
+
+            updateHeaderStats() {
+                const metrics = this.data.metrics || {};
+                document.getElementById('correlation-stat').textContent = metrics.correlation?.toFixed(2) || '0.000';
+                document.getElementById('data-points').textContent = metrics.n_points || '0';
+            }
+
+            updateValidationMetrics() {
+                const metrics = this.data.metrics || {};
+                document.getElementById('correlation-value').textContent = metrics.correlation?.toFixed(2) || '0.000';
+                document.getElementById('r-squared-value').textContent = metrics.r_squared?.toFixed(2) || '0.000';
+                document.getElementById('rmse-value').textContent = metrics.rmse?.toFixed(2) || '0.00';
+                document.getElementById('bias-value').textContent = metrics.bias?.toFixed(2) || '0.00';
+                document.getElementById('monthly-data-points').textContent = metrics.n_points || '0';
+            }
+
+            updateSeasonalPerformance() {
+                const seasonal = this.data.seasonal || {};
+                const container = document.getElementById('seasonal-performance');
+                container.innerHTML = '';
+
+                const seasonIcons = {
+                    'Winter': '❄️',
+                    'Spring': '🌸', 
+                    'Summer': '☀️',
+                    'Autumn': '🍂'
+                };
+
+                const seasons = ['Winter', 'Spring', 'Summer', 'Autumn'];
+                seasons.forEach(season => {
+                    if (seasonal[season]) {
+                        const item = document.createElement('div');
+                        item.className = 'seasonal-item';
+                        item.innerHTML = `
+                            <span class="seasonal-name">${seasonIcons[season]} ${season}</span>
+                            <span class="seasonal-correlation">${seasonal[season].correlation?.toFixed(2) || '0.000'}</span>
+                        `;
+                        container.appendChild(item);
+                    }
+                });
+
+                // Add seasonal statistics
+                const statsContainer = document.getElementById('seasonal-stats');
+                if (statsContainer) {
+                    statsContainer.innerHTML = '';
+                    seasons.forEach(season => {
+                        if (seasonal[season]) {
+                            const statsItem = document.createElement('div');
+                            statsItem.className = 'quality-item';
+                            statsItem.innerHTML = `
+                                <span class="quality-label">${season} RMSE</span>
+                                <span class="quality-value">${seasonal[season].rmse?.toFixed(2) || '0.00'} cm</span>
+                            `;
+                            statsContainer.appendChild(statsItem);
+                        }
+                    });
+                }
+            }
+
+            updateTrendAnalysis() {
+                const trends = this.data.trend_stats || {};
+                const container = document.getElementById('trend-comparison');
+                container.innerHTML = '';
+
+                if (trends.grace && trends.model) {
+                    const graceItem = document.createElement('div');
+                    graceItem.className = 'trend-item';
+                    const graceClass = trends.grace.significant ? 'trend-significant' : 'trend-not-significant';
+                    graceItem.innerHTML = `
+                        <span class="trend-label">🛰️ GRACE Trend</span>
+                        <span class="trend-value ${graceClass}">${trends.grace.slope?.toFixed(3) || '0.000'} cm/year</span>
+                    `;
+                    container.appendChild(graceItem);
+
+                    const modelItem = document.createElement('div');
+                    modelItem.className = 'trend-item';
+                    const modelClass = trends.model.significant ? 'trend-significant' : 'trend-not-significant';
+                    modelItem.innerHTML = `
+                        <span class="trend-label">🏞️ Model Trend</span>
+                        <span class="trend-value ${modelClass}">${trends.model.slope?.toFixed(3) || '0.000'} cm/year</span>
+                    `;
+                    container.appendChild(modelItem);
+                }
+
+                // Add trend statistics
+                const statsContainer = document.getElementById('trend-stats');
+                if (statsContainer && trends.grace && trends.model) {
+                    statsContainer.innerHTML = `
+                        <div class="quality-item">
+                            <span class="quality-label">GRACE p-value</span>
+                            <span class="quality-value">${trends.grace.p_value?.toFixed(4) || '0.0000'}</span>
+                        </div>
+                        <div class="quality-item">
+                            <span class="quality-label">Model p-value</span>
+                            <span class="quality-value">${trends.model.p_value?.toFixed(4) || '0.0000'}</span>
+                        </div>
+                        <div class="quality-item">
+                            <span class="quality-label">Trend Agreement</span>
+                            <span class="quality-value">${this.calculateTrendAgreement(trends)}</span>
+                        </div>
+                    `;
+                }
+            }
+
+            calculateTrendAgreement(trends) {
+                if (!trends.grace || !trends.model) return 'N/A';
+                const graceTrend = trends.grace.trend;
+                const modelTrend = trends.model.trend;
+                return graceTrend === modelTrend ? 'Agreement' : 'Disagreement';
+            }
+
+            calculateRegressionLine(data) {
+                if (data.length === 0) return [];
+                
+                const xValues = data.map(d => d.grace);
+                const yValues = data.map(d => d.model);
+                
+                const xMean = xValues.reduce((a, b) => a + b, 0) / xValues.length;
+                const yMean = yValues.reduce((a, b) => a + b, 0) / yValues.length;
+                
+                let numerator = 0;
+                let denominator = 0;
+                
+                for (let i = 0; i < xValues.length; i++) {
+                    numerator += (xValues[i] - xMean) * (yValues[i] - yMean);
+                    denominator += (xValues[i] - xMean) * (xValues[i] - xMean);
+                }
+                
+                const slope = numerator / denominator;
+                const intercept = yMean - slope * xMean;
+                
+                const minX = Math.min(...xValues);
+                const maxX = Math.max(...xValues);
+                
+                return [
+                    { x: minX, y: slope * minX + intercept },
+                    { x: maxX, y: slope * maxX + intercept }
+                ];
+            }
+
+            calculate11Line(data) {
+                if (data.length === 0) return [];
+                
+                const xValues = data.map(d => d.grace);
+                const minVal = Math.min(...xValues);
+                const maxVal = Math.max(...xValues);
+                
+                return [
+                    { x: minVal, y: minVal },
+                    { x: maxVal, y: maxVal }
+                ];
+            }
+
+            calculateTimeTrend(timeSeries, variable) {
+                const validData = timeSeries.filter(d => d[variable] !== null);
+                if (validData.length < 2) return [];
+                
+                const xValues = validData.map(d => new Date(d.date).getTime());
+                const yValues = validData.map(d => d[variable]);
+                
+                const xMean = xValues.reduce((a, b) => a + b, 0) / xValues.length;
+                const yMean = yValues.reduce((a, b) => a + b, 0) / yValues.length;
+                
+                let numerator = 0;
+                let denominator = 0;
+                
+                for (let i = 0; i < xValues.length; i++) {
+                    numerator += (xValues[i] - xMean) * (yValues[i] - yMean);
+                    denominator += (xValues[i] - xMean) * (xValues[i] - xMean);
+                }
+                
+                const slope = numerator / denominator;
+                const intercept = yMean - slope * xMean;
+                
+                const startTime = Math.min(...xValues);
+                const endTime = Math.max(...xValues);
+                
+                return [
+                    { x: new Date(startTime), y: slope * startTime + intercept },
+                    { x: new Date(endTime), y: slope * endTime + intercept }
+                ];
+            }
+
+            calculateAnnualTrendLine(variable) {
+                const trendData = this.data.trend_data || [];
+                const trends = this.data.trend_stats || {};
+                
+                if (!trends[variable] || trendData.length < 2) return [];
+                
+                const slope = trends[variable].slope;
+                const years = trendData.map(d => d.year);
+                const values = trendData.map(d => d[variable]);
+                const meanYear = years.reduce((a, b) => a + b, 0) / years.length;
+                const meanValue = values.reduce((a, b) => a + b, 0) / values.length;
+                
+                const startYear = Math.min(...years);
+                const endYear = Math.max(...years);
+                
+                // Calculate trend line points
+                const startValue = meanValue + slope * (startYear - meanYear);
+                const endValue = meanValue + slope * (endYear - meanYear);
+                
+                return [
+                    { x: new Date(startYear, 0, 1), y: startValue },
+                    { x: new Date(endYear, 0, 1), y: endValue }
+                ];
+            }
+
+            getYearColor(year, alpha = 0.6) {
+                const minYear = 2002;
+                const maxYear = 2024;
+                const normalized = (year - minYear) / (maxYear - minYear);
+                
+                // Create color gradient from purple (early) to yellow (recent)
+                const hue = 270 - (normalized * 180); // 270 (purple) to 90 (yellow)
+                const saturation = 70;
+                const lightness = 50;
+                
+                return `hsla(${hue}, ${saturation}%, ${lightness}%, ${alpha})`;
+            }
+
+            initCharts() {
+                // Monthly Tab Charts
+                this.initMonthlyTimeSeriesChart();
+                this.initMonthlyScatterChart();
+                this.initResidualChart();
+                
+                // Seasonal Tab Charts  
+                this.initSeasonalChart();
+                this.initClimatologyChart();
+                
+                // Annual Tab Charts
+                this.initTrendsChart();
+                this.initRollingChart();
+            }
+
+            initMonthlyTimeSeriesChart() {
+                const ctx = document.getElementById('monthlyChart').getContext('2d');
+                const timeSeries = this.data.time_series || [];
+                
+                this.charts.monthly = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        datasets: [
+                            {
+                                label: 'GRACE TWS Anomaly',
+                                data: timeSeries.map(d => ({ x: new Date(d.date), y: d.grace })).filter(d => d.y !== null),
+                                borderColor: '#dc3545',
+                                backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                                borderWidth: 2,
+                                pointRadius: 0,
+                                pointHoverRadius: 4,
+                                fill: false
+                            },
+                            {
+                                label: 'WSFS Model TWS Anomaly',
+                                data: timeSeries.map(d => ({ x: new Date(d.date), y: d.model })).filter(d => d.y !== null),
+                                borderColor: '#28a745',
+                                backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                                borderWidth: 2,
+                                pointRadius: 0,
+                                pointHoverRadius: 4,
+                                fill: false
+                            },
+                            {
+                                label: 'GRACE Trend',
+                                data: this.calculateTimeTrend(timeSeries, 'grace'),
+                                type: 'line',
+                                borderColor: 'rgba(220, 53, 69, 0.5)',
+                                borderWidth: 2,
+                                borderDash: [10, 5],
+                                pointRadius: 0,
+                                fill: false
+                            },
+                            {
+                                label: 'Model Trend',
+                                data: this.calculateTimeTrend(timeSeries, 'model'),
+                                type: 'line',
+                                borderColor: 'rgba(40, 167, 69, 0.5)',
+                                borderWidth: 2,
+                                borderDash: [10, 5],
+                                pointRadius: 0,
+                                fill: false
+                            },
+                            {
+                                label: 'Zero Baseline',
+                                data: [
+                                    { x: new Date(Math.min(...timeSeries.map(d => d.date))), y: 0 },
+                                    { x: new Date(Math.max(...timeSeries.map(d => d.date))), y: 0 }
+                                ],
+                                type: 'line',
+                                borderColor: '#6c757d',
+                                borderWidth: 1,
+                                borderDash: [3, 3],
+                                pointRadius: 0,
+                                fill: false,
+                                order: 5
+                            },
+                            {
+                                label: 'Baseline Period (2004-2009)',
+                                data: [
+                                    { x: new Date('2004-01-01'), y: Math.min(...timeSeries.map(d => Math.min(d.grace || 0, d.model || 0))) },
+                                    { x: new Date('2009-12-31'), y: Math.min(...timeSeries.map(d => Math.min(d.grace || 0, d.model || 0))) }
+                                ],
+                                backgroundColor: 'rgba(255, 193, 7, 0.15)',
+                                borderColor: 'transparent',
+                                pointRadius: 0,
+                                fill: '+1',
+                                order: 10
+                            },
+                            {
+                                label: '',
+                                data: [
+                                    { x: new Date('2004-01-01'), y: Math.max(...timeSeries.map(d => Math.max(d.grace || 0, d.model || 0))) },
+                                    { x: new Date('2009-12-31'), y: Math.max(...timeSeries.map(d => Math.max(d.grace || 0, d.model || 0))) }
+                                ],
+                                backgroundColor: 'transparent',
+                                borderColor: 'transparent',
+                                pointRadius: 0,
+                                fill: false,
+                                order: 10
+                            },
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            intersect: false,
+                            mode: 'index'
+                        },
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top',
+                                labels: {
+                                    filter: function(legendItem) {
+                                        return legendItem.text !== 'Zero Baseline';
+                                    }
+                                }
+                            },
+                            zoom: {
+                                pan: {
+                                    enabled: true,
+                                    mode: 'x'
+                                },
+                                zoom: {
+                                    wheel: {
+                                        enabled: true
+                                    },
+                                    pinch: {
+                                        enabled: true
+                                    },
+                                    mode: 'x'
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                type: 'time',
+                                time: {
+                                    unit: 'year',
+                                    displayFormats: {
+                                        year: 'yyyy',
+                                        month: 'MMM yyyy'
+                                    },
+                                    tooltipFormat: 'MMM yyyy'
+                                },
+                                title: {
+                                    display: true,
+                                    text: 'Year'
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'Total Water Storage Anomaly (cm)'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            initMonthlyScatterChart() {
+                const ctx = document.getElementById('monthlyScatterChart').getContext('2d');
+                const scatterData = this.data.scatter_data || [];
+                
+                this.charts.monthlyScatter = new Chart(ctx, {
+                    type: 'scatter',
+                    data: {
+                        datasets: [
+                            {
+                                label: 'Model vs GRACE',
+                                data: scatterData.map(d => ({ x: d.grace, y: d.model })),
+                                backgroundColor: scatterData.map(d => this.getYearColor(d.year)),
+                                borderColor: scatterData.map(d => this.getYearColor(d.year, 1.0)),
+                                borderWidth: 1,
+                                pointRadius: 4,
+                                showLine: false
+                            },
+                            {
+                                label: 'Regression Line',
+                                data: this.calculateRegressionLine(scatterData),
+                                type: 'line',
+                                borderColor: '#dc3545',
+                                borderWidth: 2,
+                                pointRadius: 0,
+                                showLine: true,
+                                fill: false
+                            },
+                            {
+                                label: '1:1 Line',
+                                data: this.calculate11Line(scatterData),
+                                type: 'line',
+                                borderColor: '#6c757d',
+                                borderWidth: 1,
+                                borderDash: [5, 5],
+                                pointRadius: 0,
+                                showLine: true,
+                                fill: false
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            intersect: false,
+                            mode: 'nearest',
+                            axis: 'xy'
+                        },
+                        onHover: function(event, elements) {
+                            event.native.target.style.cursor = elements.length > 0 ? 'pointer' : 'default';
+                        },
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top',
+                                labels: {
+                                    filter: function(legendItem) {
+                                        return legendItem.text === 'Regression Line' || legendItem.text === '1:1 Line';
+                                    },
+                                }
+                            },
+                            tooltip: {
+                                filter: function(tooltipItem) {
+                                    return tooltipItem.datasetIndex === 0; // Only show tooltip for scatter points, not lines
+                                }
+                            },
+                            zoom: {
+                                pan: {
+                                    enabled: true,
+                                    mode: 'xy'
+                                },
+                                zoom: {
+                                    wheel: {
+                                        enabled: true
+                                    },
+                                    pinch: {
+                                        enabled: true
+                                    },
+                                    mode: 'xy'
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'GRACE TWS Anomaly (cm)'
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'Model TWS Anomaly (cm)'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            initResidualChart() {
+                const ctx = document.getElementById('residualChart').getContext('2d');
+                const timeSeries = this.data.time_series || [];
+                
+                // Calculate monthly residuals with seasonal classification
+                const residualData = timeSeries.map(d => {
+                    if (d.grace !== null && d.model !== null) {
+                        const date = new Date(d.date);
+                        const month = date.getMonth() + 1; // 1-12
+                        const residual = d.grace - d.model;
+                        
+                        let season;
+                        if ([12, 1, 2].includes(month)) season = 'Winter';
+                        else if ([3, 4, 5].includes(month)) season = 'Spring';
+                        else if ([6, 7, 8].includes(month)) season = 'Summer';
+                        else season = 'Autumn';
+                        
+                        return {
+                            x: date,
+                            y: residual,
+                            season: season,
+                            isPositive: residual > 0
+                        };
+                    }
+                    return null;
+                }).filter(d => d !== null);
+
+                // Group by season AND sign
+                const seasonalData = {
+                    'Winter+': residualData.filter(d => d.season === 'Winter' && d.isPositive),
+                    'Winter-': residualData.filter(d => d.season === 'Winter' && !d.isPositive),
+                    'Spring+': residualData.filter(d => d.season === 'Spring' && d.isPositive),
+                    'Spring-': residualData.filter(d => d.season === 'Spring' && !d.isPositive),
+                    'Summer+': residualData.filter(d => d.season === 'Summer' && d.isPositive),
+                    'Summer-': residualData.filter(d => d.season === 'Summer' && !d.isPositive),
+                    'Autumn+': residualData.filter(d => d.season === 'Autumn' && d.isPositive),
+                    'Autumn-': residualData.filter(d => d.season === 'Autumn' && !d.isPositive)
+                };
+                
+                this.charts.residual = new Chart(ctx, {
+                    type: 'scatter',
+                    data: {
+                        datasets: [
+                            {
+                                label: 'Winter Underestimate',
+                                data: seasonalData['Winter+'],
+                                backgroundColor: 'rgba(0, 123, 255, 0.7)',
+                                borderColor: '#007bff',
+                                pointRadius: 3
+                            },
+                            {
+                                label: 'Winter Overestimate', 
+                                data: seasonalData['Winter-'],
+                                backgroundColor: 'rgba(0, 123, 255, 0.3)',
+                                borderColor: '#007bff',
+                                pointRadius: 3
+                            },
+                            {
+                                label: 'Spring Underestimate',
+                                data: seasonalData['Spring+'],
+                                backgroundColor: 'rgba(40, 167, 69, 0.7)',
+                                borderColor: '#28a745',
+                                pointRadius: 3
+                            },
+                            {
+                                label: 'Spring Overestimate',
+                                data: seasonalData['Spring-'],
+                                backgroundColor: 'rgba(40, 167, 69, 0.3)',
+                                borderColor: '#28a745',
+                                pointRadius: 3
+                            },
+                            {
+                                label: 'Summer Underestimate',
+                                data: seasonalData['Summer+'],
+                                backgroundColor: 'rgba(255, 193, 7, 0.7)',
+                                borderColor: '#ffc107',
+                                pointRadius: 3
+                            },
+                            {
+                                label: 'Summer Overestimate',
+                                data: seasonalData['Summer-'],
+                                backgroundColor: 'rgba(255, 193, 7, 0.3)',
+                                borderColor: '#ffc107',
+                                pointRadius: 3
+                            },
+                            {
+                                label: 'Autumn Underestimate',
+                                data: seasonalData['Autumn+'],
+                                backgroundColor: 'rgba(220, 53, 69, 0.7)',
+                                borderColor: '#dc3545',
+                                pointRadius: 3
+                            },
+                            {
+                                label: 'Autumn Overestimate',
+                                data: seasonalData['Autumn-'],
+                                backgroundColor: 'rgba(220, 53, 69, 0.3)',
+                                borderColor: '#dc3545',
+                                pointRadius: 3
+                            },
+                            {
+                                label: 'Zero Line',
+                                data: [
+                                    { x: new Date(Math.min(...timeSeries.map(d => d.date))), y: 0 },
+                                    { x: new Date(Math.max(...timeSeries.map(d => d.date))), y: 0 }
+                                ],
+                                type: 'line',
+                                borderColor: '#6c757d',
+                                borderWidth: 1,
+                                borderDash: [3, 3],
+                                pointRadius: 0,
+                                fill: false,
+                                order: 5
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            intersect: false,
+                            mode: 'nearest'
+                        },
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top',
+                                labels: {
+                                    filter: function(legendItem) {
+                                        return legendItem.text !== 'Zero Line';
+                                    }
+                                },
+                            tooltip: {
+                                mode: 'nearest',
+                                intersect: false
+                            },
+                            },
+                            zoom: {
+                                pan: {
+                                    enabled: true,
+                                    mode: 'x'
+                                },
+                                zoom: {
+                                    wheel: {
+                                        enabled: true
+                                    },
+                                    pinch: {
+                                        enabled: true
+                                    },
+                                    mode: 'x'
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                type: 'time',
+                                time: {
+                                    unit: 'year',
+                                    displayFormats: {
+                                        year: 'yyyy',
+                                        month: 'MMM yyyy'
+                                    },
+                                    tooltipFormat: 'MMM yyyy'
+                                },
+                                title: {
+                                    display: true,
+                                    text: 'Year'
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'Residual (cm)'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            initSeasonalChart() {
+                const ctx = document.getElementById('seasonalChart').getContext('2d');
+                const scatterData = this.data.scatter_data || [];
+                
+                // Group data by season
+                const seasonData = {
+                    'Winter': scatterData.filter(d => [12, 1, 2].includes(d.month)),
+                    'Spring': scatterData.filter(d => [3, 4, 5].includes(d.month)),
+                    'Summer': scatterData.filter(d => [6, 7, 8].includes(d.month)),
+                    'Autumn': scatterData.filter(d => [9, 10, 11].includes(d.month))
+                };
+                
+                const seasonColors = {
+                    'Winter': '#007bff',
+                    'Spring': '#28a745', 
+                    'Summer': '#ffc107',
+                    'Autumn': '#dc3545'
+                };
+                
+                this.charts.seasonal = new Chart(ctx, {
+                    type: 'scatter',
+                    data: {
+                        datasets: Object.keys(seasonData).map(season => ({
+                            label: season,
+                            data: seasonData[season].map(d => ({ x: d.grace, y: d.model })),
+                            backgroundColor: seasonColors[season] + '80',
+                            borderColor: seasonColors[season],
+                            borderWidth: 1,
+                            pointRadius: 3
+                        }))
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            intersect: false,
+                            mode: 'index'
+                        },
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            },
+                            tooltip: {
+                                mode: 'index',
+                                intersect: false
+                            }
+                        },
+                        scales: {
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'GRACE TWS Anomaly (cm)'
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'Model TWS Anomaly (cm)'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            initClimatologyChart() {
+                const ctx = document.getElementById('climatologyChart').getContext('2d');
+                const scatterData = this.data.scatter_data || [];
+                
+                // Group by month for climatology
+                const monthlyData = {};
+                scatterData.forEach(d => {
+                    if (!monthlyData[d.month]) {
+                        monthlyData[d.month] = { grace: [], model: [] };
+                    }
+                    monthlyData[d.month].grace.push(d.grace);
+                    monthlyData[d.month].model.push(d.model);
+                });
+
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
+                               'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                
+                const graceClimatology = [];
+                const modelClimatology = [];
+                
+                for (let i = 1; i <= 12; i++) {
+                    if (monthlyData[i]) {
+                        graceClimatology.push(monthlyData[i].grace.reduce((a, b) => a + b, 0) / monthlyData[i].grace.length);
+                        modelClimatology.push(monthlyData[i].model.reduce((a, b) => a + b, 0) / monthlyData[i].model.length);
+                    } else {
+                        graceClimatology.push(0);
+                        modelClimatology.push(0);
+                    }
+                }
+
+                this.charts.climatology = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: months,
+                        datasets: [
+                            {
+                                label: 'GRACE Climatology',
+                                data: graceClimatology,
+                                borderColor: '#dc3545',
+                                backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                                borderWidth: 3,
+                                pointRadius: 6,
+                                fill: false
+                            },
+                            {
+                                label: 'Model Climatology',
+                                data: modelClimatology,
+                                borderColor: '#28a745',
+                                backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                                borderWidth: 3,
+                                pointRadius: 6,
+                                fill: false
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                                intersect: false,
+                                mode: 'index'
+                            },                        
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            }
+                        },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Month'
+                            },
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Mean Anomaly (cm)'
+                            }
+                        }
+                    }
+                    }
+                });
+            }
+
+            initTrendsChart() {
+                const ctx = document.getElementById('trendsChart').getContext('2d');
+                const trendData = this.data.trend_data || [];
+                
+                this.charts.trends = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        datasets: [
+                            {
+                                label: 'GRACE Annual Mean',
+                                data: trendData.map(d => ({ x: new Date(d.year, 0, 1), y: d.grace })),
+                                borderColor: '#dc3545',
+                                backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                                borderWidth: 3,
+                                pointRadius: 6,
+                                pointHoverRadius: 8
+                            },
+                            {
+                                label: 'Model Annual Mean',
+                                data: trendData.map(d => ({ x: new Date(d.year, 0, 1), y: d.model })),
+                                borderColor: '#28a745',
+                                backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                                borderWidth: 3,
+                                pointRadius: 6,
+                                pointHoverRadius: 8
+                            },
+                            {
+                                label: 'GRACE Trend Line',
+                                data: this.calculateAnnualTrendLine('grace'),
+                                type: 'line',
+                                borderColor: 'rgba(220, 53, 69, 0.5)',
+                                borderWidth: 2,
+                                borderDash: [8, 4],
+                                pointRadius: 0,
+                                fill: false
+                            },
+                            {
+                                label: 'Model Trend Line', 
+                                data: this.calculateAnnualTrendLine('model'),
+                                type: 'line',
+                                borderColor: 'rgba(40, 167, 69, 0.5)',
+                                borderWidth: 2,
+                                borderDash: [8, 4],
+                                pointRadius: 0,
+                                fill: false
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            intersect: false,
+                            mode: 'nearest'
+                        },                        
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            }
+                        },
+                        scales: {
+                            x: {
+                                type: 'time',
+                                time: {
+                                    unit: 'year',
+                                    displayFormats: {
+                                        year: 'yyyy'
+                                    }
+                                },
+                                title: {
+                                    display: true,
+                                    text: 'Year'
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'Annual Mean Anomaly (cm)'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            initRollingChart() {
+                const ctx = document.getElementById('rollingChart').getContext('2d');
+                const timeSeries = this.data.time_series || [];
+                
+                this.charts.rolling = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        datasets: [
+                            {
+                                label: '12-Month Rolling Correlation',
+                                data: timeSeries.map(d => ({ x: new Date(d.date), y: d.correlation })).filter(d => d.y !== null),
+                                borderColor: '#007bff',
+                                backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                                borderWidth: 2,
+                                pointRadius: 0,
+                                pointHoverRadius: 4,
+                                fill: true
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            intersect: false,
+                            mode: 'index'
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            x: {
+                                type: 'time',
+                                time: {
+                                    unit: 'year',
+                                    displayFormats: {
+                                        year: 'yyyy',
+                                        month: 'MMM yyyy'
+                                    },
+                                    tooltipFormat: 'MMM yyyy'
+                                },
+                                title: {
+                                    display: true,
+                                    text: 'Year'
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'Rolling Correlation'
+                                },
+                                min: -1,
+                                max: 1
+                            }
+                        }
+                    }
+                });
+            }
+
+            bindEvents() {
+                document.querySelectorAll('.research-tab').forEach(tab => {
+                    tab.addEventListener('click', (e) => {
+                        // Update active tab
+                        document.querySelectorAll('.research-tab').forEach(t => t.classList.remove('active'));
+                        e.target.classList.add('active');
+                        
+                        // Hide all tab contents
+                        document.querySelectorAll('.tab-content').forEach(content => {
+                            content.classList.remove('active');
+                        });
+                        
+                        // Show selected tab content
+                        const tabId = e.target.dataset.tab + '-tab';
+                        document.getElementById(tabId).classList.add('active');
+                        
+                        this.currentTab = e.target.dataset.tab;
+                        
+                        // Resize charts after tab switch
+                        setTimeout(() => {
+                            Object.values(this.charts).forEach(chart => {
+                                if (chart) chart.resize();
+                            });
+                        }, 100);
+                    });
+                });
+                // Reset zoom buttons
+                document.getElementById('resetTimeSeriesZoom')?.addEventListener('click', () => {
+                    if (this.charts.monthly) {
+                        this.charts.monthly.resetZoom();
+                    }
+                });
+
+                document.getElementById('resetScatterZoom')?.addEventListener('click', () => {
+                    if (this.charts.monthlyScatter) {
+                        this.charts.monthlyScatter.resetZoom();
+                    }
+                });
+                document.getElementById('resetResidualZoom')?.addEventListener('click', () => {
+                    if (this.charts.residual) {
+                        this.charts.residual.resetZoom();
+                    }
+                });
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            new ValidationDashboard();
+        });
+    </script>
+</body>
+</html>

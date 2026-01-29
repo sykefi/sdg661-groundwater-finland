@@ -1,0 +1,11 @@
+# config/project_paths.yaml
+project_name: sdg661-groundwater-finland
+version: 1.0
+
+inputs:
+  wsfs_simulations_dir: "data/raw/wsfs_simulations"
+  grace_vs_wsfs_dir: "data/raw/grace-vs-wsfs"
+
+outputs:
+  wsfs_simulations_dir: "results/a04_wsfs_simulations"
+  grace_vs_wsfs_dir: "results/a05_grace_vs_wsfs"
