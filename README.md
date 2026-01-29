@@ -1,24 +1,32 @@
-# SDG 6.6.1 Groundwater Analysis - Finland
+# SDG 6.6.1 Groundwater Analysis – Finland
 
-Analysis tools for Finland's groundwater assessment under UN Sustainable Development Goal 6.6.1, combining WSFS-O hydrological model simulations with GRACE satellite validation.
+Analysis tools supporting Finland’s groundwater-related ecosystem assessment in Finland under
+UN Sustainable Development Goal (SDG) 6.6.1, integrating WSFS-O
+hydrological model simulations with GRACE/GRACE-FO satellite-based
+total water storage observations.
+
+The repository provides a transparent and reproducible workflow for
+evaluating groundwater storage variability, long-term trends, and
+satellite–model consistency.
+
+---
 
 ## Overview
 
 | Module | Description | Output |
 |--------|-------------|--------|
-| `a04_wsfs_simulations` | WSFS-O model groundwater trend analysis | Interactive HTML dashboard |
-| `a05_grace_vs_wsfs` | GRACE satellite vs WSFS model validation | Validation dashboard + statistics |
+| `a04_wsfs_simulations` | WSFS-O groundwater storage trend analysis | Interactive HTML dashboard |
+| `a05_grace_vs_wsfs` | GRACE satellite vs WSFS model validation | Validation dashboard and statistics |
+
+---
 
 ## Quick Start
 
 ```bash
 # Clone repository
-git clone https://github.com/YOUR_USERNAME/sdg661-groundwater-finland.git
+git clone https://github.com/sykefi/sdg661-groundwater-finland.git
 cd sdg661-groundwater-finland
-
-# Install dependencies
 pip install -r requirements.txt
-```
 
 ## Running the Analyses
 
@@ -126,11 +134,31 @@ Open these directly in a browser to explore the interactive visualizations witho
 
 Running the scripts will regenerate all outputs (dashboards, CSVs, JSONs, logs).
 
+## Intended Use and Disclaimer
+
+This repository is provided for research, methodological development,
+and transparency of SDG-related groundwater analysis workflows.
+
+It does not represent an official national SDG 6.6.1 indicator
+submission or operational reporting product.
+
+All interpretations derived from the analyses are the responsibility
+of the user.
+
+## Citation
+
+If you use this repository in scientific work or reporting, please cite:
+
+> Finnish Environment Institute (SYKE).  
+> *SDG 6.6.1 Groundwater Analysis – Finland*.  
+> GitHub repository.
+
+GRACE data users must also cite the original JPL GRACE/GRACE-FO products.
+
 ## License
 
-© 2025 Meseret Menberu, Finnish Environment Institute (SYKE).
-
-For research and educational use. Contact author for other uses.
+This project is released under the MIT license.
+See the LICENSE file for details.
 
 ## Contact
 
