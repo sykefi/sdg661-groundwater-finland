@@ -128,14 +128,14 @@ outputs:
 
 ## Example Outputs
 
-The `results/` directory includes pre-generated HTML dashboards for preview:
+The `results/` directory includes pre-generated HTML dashboards:
 
-- `results/a04_wsfs_simulations/finland_wsfs_total_gw_storage_dashboard_2.html`
-- `results/a05_grace_vs_wsfs/grace_vs_wsfs_dashboard.html`
+| Dashboard | Description |
+|-----------|-------------|
+| [WSFS Groundwater Dashboard](https://sykefi.github.io/sdg661-groundwater-finland/results/a04_wsfs_simulations/finland_wsfs_total_gw_storage_dashboard_2.html) | Trend analysis, decadal comparison, SDG 6.6.1 indicator |
+| [GRACE vs WSFS Validation](https://sykefi.github.io/sdg661-groundwater-finland/results/a05_grace_vs_wsfs/grace_vs_wsfs_dashboard.html) | Satellite validation dashboard |
 
-Open these directly in a browser to explore the interactive visualizations without running the code.
-
-Running the scripts will regenerate all outputs (dashboards, CSVs, JSONs, logs).
+Running the scripts locally will regenerate all outputs (dashboards, CSVs, JSONs, logs).
 
 ## Intended Use and Disclaimer
 
