@@ -27,6 +27,9 @@ satellite–model consistency.
 git clone https://github.com/sykefi/sdg661-groundwater-finland.git
 cd sdg661-groundwater-finland
 pip install -r requirements.txt
+```
+
+---
 
 ## Running the Analyses
 
