@@ -4,5 +4,7 @@ message: "If you use this software, please cite it as below."
 version: 1.0.0
 license: MIT
 authors:
-  - name: Finnish Environment Institute (SYKE)
-repository-code: https://github.com/sykefi/sdg661-groundwater-finland.git
+  - family-names: Menberu
+    given-names: Meseret
+    affiliation: Finnish Environment Institute (SYKE)
+repository-code: https://github.com/sykefi/sdg661-groundwater-finland
