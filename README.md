@@ -162,7 +162,7 @@ GRACE data users must also cite the original JPL GRACE/GRACE-FO products.
 
 This work was funded by the European Union through Eurostat SMP Action Grants (SMP-ESS-2023-GEOS-IBA-REGIO, Project Number 101155917).
 
-<img src="assets/EN_Co-fundedbytheEU_RGB_NEG.png" alt="Co-funded by the European Union" width="300">
+<img src="assets/EN_Co-fundedbytheEU_RGB_POS.png" alt="Co-funded by the European Union" width="300">
 
 Views and opinions expressed are however those of the author(s) only and do not necessarily reflect those of the European Union or Eurostat. Neither the European Union nor the granting authority can be held responsible for them.
 
